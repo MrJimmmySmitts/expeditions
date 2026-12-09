@@ -2,7 +2,7 @@
 # game and its libraries into src/ first.
 [project]
 name = "expeditions"
-version = "0.2.0"
+version = "0.2.1"
 description = "Expeditions: lead a party of adventurers out into the wilderness."
 requires-python = ">=3.12"
 license = "LicenseRef-Proprietary"
