@@ -5,6 +5,8 @@ game began as Snake in [Number Go Up](https://github.com/MrJimmmySmitts/number-g
 which grew it into a roguelike with no borders; this repository is that game on its own,
 with the cast and the words of the wilderness. The rules are the same.
 
+How it began, inside Number Go Up, is in [origins.md](origins.md).
+
 ## The party
 
 The party moves a cell at a time, the leader in front and the rest following in single
