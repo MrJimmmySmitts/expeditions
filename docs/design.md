@@ -101,7 +101,8 @@ filling every cell wins it. It has its own best score.
 
 ## The save
 
-`save.json`: the party's experience, the mode last picked, the best score and games
+`save.json`: the party's experience, the mode last picked, the top 10 scores (each with its day: a recordkit `RecordBook` under `records`; an older
+save's best score carries on as its first) and games
 played in each mode, the furthest ring ever reached and the chests opened. It's checked
 as it's read; a damaged one is put aside as `save.json.damaged`, never deleted.
 
@@ -111,3 +112,10 @@ Placeholders until the art comes: each adventurer a round figure, the leader rin
 thing a plain shape in a colour, an enemy a circle with its letter (w, B, c, g, T) and
 dots for health still to take. Only what's in view is drawn, in an order that holds from
 frame to frame (enemies last), so the phone sends little when the view or an enemy moves.
+
+## Records
+
+Each mode keeps its top 10 scores, each with the day it was played. A win always pops
+them up (arcadeshell's records), the new game marked and the other mode's a pick away;
+any other game does if it places, so the first ten games of a mode always do, then only
+the ones that make the top 10.

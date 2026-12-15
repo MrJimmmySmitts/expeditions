@@ -7,11 +7,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
+
+from recordkit.entry import Entry, utc_now
 
 from expeditions.classic import Snake
 from expeditions.modes import CLASSIC, EXPLORE
 from expeditions.progress import level_for, xp_earned
-from expeditions.save import Save
+from expeditions.save import RANKING, Save, best
 from expeditions.wild.expedition import Expedition
 
 
@@ -39,17 +42,18 @@ class Finished:
         return self.level_after > self.level_before
 
 
-def note(save: Save, game: Snake | Expedition) -> Finished:
+def note(save: Save, game: Snake | Expedition, at: datetime | None = None) -> Finished:
     """Note ``game`` in ``save``: its score, how far it got and its experience."""
     mode, furthest, chests = CLASSIC, 0, 0
     if isinstance(game, Expedition):
         mode, furthest, chests = EXPLORE, game.furthest, game.chests
-    before = save.best.get(mode, 0)
+    before = best(save, mode)
     level_before = level_for(save.xp)
     xp = xp_earned(game)
     save.xp += xp
     save.played[mode] = save.played.get(mode, 0) + 1
-    save.best[mode] = max(before, game.score)
+    entry = Entry(game.score, game.seconds, won=game.won, at=at or utc_now())
+    save.records.note(mode, entry, RANKING)
     save.furthest = max(save.furthest, furthest)
     save.chests += chests
     return Finished(

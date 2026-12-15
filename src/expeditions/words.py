@@ -5,7 +5,7 @@ from __future__ import annotations
 from expeditions.ledger import Finished
 from expeditions.modes import CLASSIC, EXPLORE
 from expeditions.progress import Progress
-from expeditions.save import Save
+from expeditions.save import Save, best
 
 
 def finished_text(done: Finished) -> str:
@@ -40,8 +40,8 @@ def record_lines(save: Save) -> tuple[str, ...]:
     explore = save.played.get(EXPLORE, 0)
     classic = save.played.get(CLASSIC, 0)
     return (
-        f"Explore: best {save.best.get(EXPLORE, 0):,}, {explore:,} expeditions",
-        f"Classic: best {save.best.get(CLASSIC, 0):,}, {classic:,} games",
+        f"Explore: best {best(save, EXPLORE):,}, {explore:,} expeditions",
+        f"Classic: best {best(save, CLASSIC):,}, {classic:,} games",
         f"Furthest ring reached: {save.furthest:,}",
         f"Chests opened: {save.chests:,}",
     )
