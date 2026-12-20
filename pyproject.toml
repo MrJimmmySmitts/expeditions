@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "expeditions"
-version = "0.3.4"
+version = "0.3.5"
 description = "Expeditions: lead a party of adventurers out into the wilderness, on the desktop and Android."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,9 +15,9 @@ dependencies = [
     # for this game to take a fix (requirements/libs.txt pins the tag it's tested on).
     "arcadekit>=0.4.6,<0.5",
     "sketchkit>=0.4.6,<0.5",
-    "settingskit>=0.1.0,<0.2",
-    "menukit>=0.4.1,<0.5",
-    "arcadeshell>=0.8.3,<0.9",
+    "settingskit>=0.2.0,<0.3",
+    "menukit>=0.5.0,<0.6",
+    "arcadeshell>=0.9.0,<0.10",
     "savekit>=0.1.1,<0.2",
     "recordkit>=0.1.0,<0.2",
 ]
