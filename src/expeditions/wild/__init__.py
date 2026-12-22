@@ -1,7 +1,7 @@
 """The wilderness: Explore's open world, its cast, and the party's rules there (no toolkit).
 
 The classic game is :mod:`expeditions.classic`; this is the game itself, a
-roguelike with no borders, in parts: :mod:`~expeditions.stats`
+roguelite with no borders, in parts: :mod:`~expeditions.stats`
 (what the party's level gives it), :mod:`~expeditions.wild.things`
 (the cast), :mod:`~expeditions.wild.enemies` (how the cast moves),
 :mod:`~expeditions.wild.pickups` (what the party eats),

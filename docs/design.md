@@ -2,7 +2,7 @@
 
 A party of adventurers in single file is the snake; the open world is the wilderness. The
 game began as Snake in [Number Go Up](https://github.com/MrJimmmySmitts/number-go-up),
-which grew it into a roguelike with no borders; this repository is that game on its own,
+which grew it into a roguelite with no borders; this repository is that game on its own,
 with the cast and the words of the wilderness. The rules are the same.
 
 How it began, inside Number Go Up, is in [origins.md](origins.md).

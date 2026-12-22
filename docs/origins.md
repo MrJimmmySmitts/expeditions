@@ -158,7 +158,7 @@ Still open (ideas from 2026-12-05; nothing chosen yet):
 
 ## Snake's open world (built)
 
-Decided (2026-12-06): Snake's levels become a roguelike. Bumping, the grace window,
+Decided (2026-12-06): Snake's levels become a roguelite. Bumping, the grace window,
 length as health, Hearth's stats, the cast and the prizes stay; the board, the goals and
 what lies about change.
 
