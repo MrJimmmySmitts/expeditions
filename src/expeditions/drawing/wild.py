@@ -226,7 +226,7 @@ def _enemy(sketch: Sketch, thing: Thing, place: tuple[int, int], colours: Palett
         Kind.TROLL: colours.text,
     }[thing.kind]
     centre = Vec(place[0] + 0.5, place[1] + 0.5)
-    sketch.circle(centre, 0.42, fill=fill, line=colours.red if thing.rest else None)
+    sketch.circle(centre, 0.42, fill=fill, line=colours.red if thing.resting else None)
     sketch.text(
         centre.x, centre.y, LETTERS[thing.kind], colour=colours.bg, points=sketch.points(0.6)
     )

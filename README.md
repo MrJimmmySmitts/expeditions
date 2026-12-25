@@ -46,7 +46,7 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | Module | What's in it |
 | --- | --- |
 | `classic` | Classic: the snake game, as a party on a walled field (no toolkit, like everything but the apps) |
-| `wild/` | Explore, the open wilderness: `things` (the cast), `pickups`, `effects`, `enemies`, `maps`, `landmarks`, `chunks` (made by ring), `world` (the chunks found), `view`, `march` (the party's rules) and `expedition` (the game) |
+| `wild/` | Explore, the open wilderness: `things` (the cast), `pickups`, `effects`, `enemies` (how each walks, on AlloEngine's Behaviour), `maps`, `landmarks`, `chunks` (made by ring), `world` (the chunks found), `view`, `march` (the party's rules) and `expedition` (the game) |
 | `stats`, `party`, `outfit` | What a level gives the party (Might, Armour, Reflex, Renown, Stealth), who sets out, and the colours it's drawn in |
 | `modes`, `progress` | Explore and Classic, and `make()`; experience from rings and chests, and levels |
 | `palette` | The light and dark themes |

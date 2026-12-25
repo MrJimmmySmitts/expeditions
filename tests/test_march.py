@@ -11,7 +11,7 @@ os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testi
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from arcadekit.core import Control, Phase
-from worlds import START_CELL, START_ROW, Steady, camp, play, put, steps, tap
+from worlds import START_CELL, START_ROW, Steady, camp, play, put, steps, tap, way_of
 
 from expeditions.stats import MOST, ORDER, WINDOW, PartyStats, for_level
 from expeditions.wild.chunks import CAMP_KEY
@@ -234,7 +234,7 @@ class CastTests(unittest.TestCase):
         goblin = game.enemies[0]
         steps(game, Kind.GOBLIN.steps)
         self.assertEqual(game.length, START_LENGTH - 1)
-        self.assertGreater(goblin.rest, 0)
+        self.assertTrue(goblin.resting)
         steps(game, Kind.GOBLIN.steps * 2)
         self.assertEqual(game.length, START_LENGTH - 1, "it rests before biting again")
 
@@ -248,18 +248,18 @@ class CastTests(unittest.TestCase):
 
     def test_a_beetle_turns_back_at_a_boulder(self) -> None:
         game = play("    S", speed=1000)
-        beetle = Thing(Kind.BEETLE, (20, 2), way=(1, 0))
+        beetle = Thing(Kind.BEETLE, (20, 2))
         put(game, beetle, Thing(Kind.BOULDER, (21, 2)))
         steps(game, Kind.BEETLE.steps)
-        self.assertEqual((beetle.cell, beetle.way), ((19, 2), (-1, 0)))
+        self.assertEqual((beetle.cell, way_of(beetle)), ((19, 2), (-1, 0)))
 
     def test_the_troll_turns_right_and_takes_rations(self) -> None:
         game = play("    S", speed=1000)
-        troll = Thing(Kind.TROLL, (23, 2), way=(1, 0))
+        troll = Thing(Kind.TROLL, (23, 2))
         put(game, troll, Thing(Kind.BOULDER, (24, 2)))
         game.add_food((23, 3))
         steps(game, Kind.TROLL.steps)
-        self.assertEqual((troll.cell, troll.way), ((23, 3), (0, 1)))
+        self.assertEqual((troll.cell, way_of(troll)), ((23, 3), (0, 1)))
         self.assertFalse(game.has_food((23, 3)))
 
     def test_a_boxed_in_enemy_stays_put(self) -> None:
@@ -272,7 +272,7 @@ class CastTests(unittest.TestCase):
 
     def test_a_far_goblin_wanders_and_a_lone_way_is_taken_back(self) -> None:
         game = play("    S", speed=1000)
-        goblin = Thing(Kind.GOBLIN, (22, 14), way=(1, 0))
+        goblin = Thing(Kind.GOBLIN, (22, 14))
         boulders = [Thing(Kind.BOULDER, cell) for cell in ((22, 13), (22, 15), (23, 14))]
         put(game, goblin, *boulders)
         steps(game, Kind.GOBLIN.steps)

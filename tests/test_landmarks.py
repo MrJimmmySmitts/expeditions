@@ -156,7 +156,7 @@ class KeyTests(unittest.TestCase):
 
     def test_an_enemy_never_steps_on_a_key_or_vines(self) -> None:
         game = play("    S", speed=1000)
-        beetle = Thing(Kind.BEETLE, (20, 2), way=(1, 0))
+        beetle = Thing(Kind.BEETLE, (20, 2))
         put(game, beetle, Thing(Kind.KEY, (21, 2)))
         steps(game, Kind.BEETLE.steps)
         self.assertEqual(beetle.cell, (19, 2), "it turns back")

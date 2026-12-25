@@ -12,7 +12,7 @@ os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testi
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from arcadekit.core import Control, Phase, replay
-from worlds import EMPTY, START_ROW, camp, maps, tap
+from worlds import EMPTY, START_ROW, camp, maps, tap, way_of
 
 from expeditions.classic import COLUMNS, ROWS
 from expeditions.stats import for_level
@@ -90,8 +90,8 @@ class ChunkTests(unittest.TestCase):
         self.assertEqual(kinds(first), kinds(again))
         self.assertEqual(first.food, again.food)
         self.assertEqual(
-            [t.way for _, t in sorted(first.things.items())],
-            [t.way for _, t in sorted(again.things.items())],
+            [way_of(t) for _, t in sorted(first.things.items()) if t.walk],
+            [way_of(t) for _, t in sorted(again.things.items()) if t.walk],
         )
         self.assertTrue(all(cell[0] >= 3 * SIZE and cell[1] < -SIZE for cell in first.food))
         others = [kinds(make_chunk(seed, (3, -2))) for seed in range(6, 10)]

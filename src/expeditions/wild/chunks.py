@@ -93,8 +93,8 @@ def make_chunk(seed: int, key: ChunkKey) -> Chunk:
     if key != CAMP_KEY:
         turns = random.Random(f"{seed}:{key}:ways")  # noqa: S311 - a game, seeded to repeat
         for thing in things.values():
-            if thing.kind.enemy:
-                thing.way = turns.choice(WAYS)
+            if thing.walk is not None:
+                thing.walk.way = turns.choice(WAYS)
     return Chunk(key, things, dict(read.food), read.start)
 
 

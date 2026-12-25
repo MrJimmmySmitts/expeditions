@@ -36,7 +36,7 @@ from expeditions.classic import MOST_QUEUED, WAYS, Crash, Way
 from expeditions.outfit import PLAIN
 from expeditions.stats import PartyStats
 from expeditions.wild.effects import Effects
-from expeditions.wild.enemies import Sight, next_cell
+from expeditions.wild.enemies import Sight, Walk
 from expeditions.wild.pickups import TONIC_MIGHT, Food
 from expeditions.wild.things import Cell, Kind, Thing
 
@@ -45,8 +45,6 @@ CACHE_DROP = 1 / 3  # the chance a broken cache leaves a ration
 BITE_REST = 120  # steps an enemy that has bitten keeps off: a second
 SLOW_MOVES = 4  # moves vines slows the party for
 SLOW_STEPS = 10  # extra steps a move takes while slowed
-TAKERS = (Kind.CROW, Kind.TROLL)
-"""The enemies that take the food they move onto."""
 
 
 class Marcher(ArcadeGame):
@@ -335,32 +333,31 @@ class Marcher(ArcadeGame):
             self.body[-1],
             self.food_in_sight(),
             self.stats.notice,
+            self.blocked,
+            self.random,
             calm=self.effects.on(Food.TRINKET),
         )
         for thing in self.enemies:
-            thing.rest = max(thing.rest - 1, 0)
-            thing.since_move += 1
-            if thing.since_move < thing.kind.steps:
+            walk = thing.walk
+            if walk is None or not walk.due(thing.kind.steps):
                 continue
-            thing.since_move = 0
-            cell = next_cell(thing, self, sight, self.random)
+            cell = walk.aim(thing.cell, sight)
             if cell is None:
                 continue
             if cell in self.body:
-                self._bitten(thing)
+                self._bitten(walk)
                 if self.over:
                     return
                 continue
             self.relocate(thing, cell)
-            if thing.kind in TAKERS and self.has_food(cell):
+            if walk.takes_food and self.has_food(cell):
                 self.take_food(cell)
 
-    def _bitten(self, thing: Thing) -> None:
-        """``thing`` takes the last adventurer (unless a shield blocks it), turns and rests."""
+    def _bitten(self, walk: Walk) -> None:
+        """Lose the last adventurer (unless a shield blocks it) to an enemy on its ``walk``."""
         if not self.effects.block():
             self.lose_cell()
-        thing.rest = BITE_REST
-        thing.way = (-thing.way[0], -thing.way[1])
+        walk.bit(BITE_REST)
 
     def _end(self, cell: Cell, into: str) -> None:
         self.crash = Crash(cell, into)

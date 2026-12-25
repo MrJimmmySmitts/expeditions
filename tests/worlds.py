@@ -94,6 +94,12 @@ class Recorder:
         return [args[2] for args in self.named("text")]
 
 
+def way_of(enemy: Thing) -> tuple[int, int]:
+    """Return the way ``enemy`` is going."""
+    assert enemy.walk is not None
+    return enemy.walk.way
+
+
 def put(game: Expedition, *things: Thing) -> None:
     """Put ``things`` into the run's world."""
     for thing in things:

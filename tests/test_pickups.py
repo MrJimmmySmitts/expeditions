@@ -135,7 +135,7 @@ class EatingTests(unittest.TestCase):
         steps(game, Kind.GOBLIN.steps)
         self.assertEqual(game.length, START_LENGTH)
         self.assertEqual(game.effects.blocks, SHIELD_BLOCKS - 1)
-        self.assertGreater(game.enemies[0].rest, 0, "the goblin still turns away and rests")
+        self.assertTrue(game.enemies[0].resting, "the goblin still turns away and rests")
 
     def test_a_trinket_keeps_goblins_and_crows_off(self) -> None:
         for trinket in (False, True):
@@ -152,7 +152,7 @@ class EatingTests(unittest.TestCase):
         game = play("    S", speed=1000)
         game.effects.start(Food.TRINKET)
         tail = game.body[-1]
-        put(game, Thing(Kind.BEETLE, (tail[0] - 1, tail[1]), way=(1, 0)))
+        put(game, Thing(Kind.BEETLE, (tail[0] - 1, tail[1])))
         steps(game, Kind.BEETLE.steps)
         self.assertEqual(
             game.length, START_LENGTH - 1, "a beetle walks on into the back of the party"

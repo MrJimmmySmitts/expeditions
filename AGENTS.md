@@ -22,6 +22,8 @@ the cosmetics worn as an `Outfit`, prize boxes, synced records) comes in through
   copies made by the build: never edit them.
 - A game replays exactly from its seed: chunks have their own seeded randomness, and
   enemies move with the game's. Keep it so (`random` is fine here; it's a game).
+- A new enemy is a `Walk` of its own in `wild/enemies.py` (or one that's there) and a line in
+  `wild/things.py`'s `Kind`; the rules never ask which enemy it is.
 - Each phone frame has a budget, measured in Number Go Up (`task audit:perf` there): draw
   only what's in view, in an order that holds from frame to frame.
 
