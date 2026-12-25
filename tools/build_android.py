@@ -28,6 +28,7 @@ PACKAGES = (
     "arcadeshell",
     "savekit",
     "recordkit",
+    "hudkit",
 )
 LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "qt", "desktop")
 ARCHES = {"arm64-v8a", "armeabi-v7a", "x86_64"}

@@ -37,6 +37,7 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | Once | `task setup` (the game editable, the libraries at their tag, the tools) |
 | Changing a library too | `task setup:kits` (alloworld-kits beside this repository, editable) |
 | While working | `task fix`, `task test -- -k name`, `task preview` (a throwaway save), `task phone` (the phone's screen in a window) |
+| Changing code that should change nothing in play | `task record` before, `task record:check` after: 129 scenes, and which play or look different (`tools/scenes.py`) |
 | Before every commit | `task check` |
 | Builds | `task build:desktop`, `task build:android` (on Windows, an administrator's PowerShell) |
 
@@ -63,7 +64,7 @@ takes a kits fix without waiting for this game) and pinned by tag in
 `requirements/libs.txt`, the one tested here (v0.29.0): `arcadekit` (the game
 core), `sketchkit` (drawing), `arcadeshell` (the game's screens on the desktop and
 the phone, and the records popped up after a game that wins or places), `menukit` and
-`settingskit` (which arcadeshell's title menu needs), `savekit` (the
+`settingskit` and `hudkit` (which arcadeshell's title menu needs), `savekit` (the
 save: where it's kept, written whole, checked when read) and `recordkit` (the records: a
 top 10 of scores in each mode).
 
