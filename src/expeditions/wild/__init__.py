@@ -4,8 +4,7 @@ The classic game is :mod:`expeditions.classic`; this is the game itself, a
 roguelite with no borders, in parts: :mod:`~expeditions.stats`
 (what the party's level gives it), :mod:`~expeditions.wild.things`
 (the cast), :mod:`~expeditions.wild.enemies` (how the cast moves),
-:mod:`~expeditions.wild.pickups` (what the party eats),
-:mod:`~expeditions.wild.effects` (the timed effects),
+:mod:`~expeditions.wild.pickups` (what the party eats, and what it does for a while),
 :mod:`~expeditions.wild.march` (the party's own rules),
 :mod:`~expeditions.wild.maps` (chunk maps and the camp),
 :mod:`~expeditions.wild.landmarks` (the handmade chunks),
