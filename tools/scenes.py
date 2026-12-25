@@ -68,8 +68,9 @@ def state(game: Snake | Expedition, whole: bool = False) -> str:
 
 
 def _thing(thing: Thing) -> tuple[object, ...]:
-    return (thing.kind.name, thing.cell, thing.health, thing.toughness, thing.treasure,
-            thing.way, thing.rest, thing.since_move)  # fmt: skip
+    walk = thing.walk
+    going = (walk.way, walk.rest, walk.since_move) if walk else ((1, 0), 0, 0)
+    return (thing.kind.name, thing.cell, thing.health, thing.toughness, thing.treasure, *going)
 
 
 def seen(game: Snake | Expedition, *, dark: bool = False) -> Look:
