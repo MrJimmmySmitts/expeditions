@@ -11,6 +11,7 @@ from expeditions.stats import PartyStats
 from expeditions.wild.chunks import CAMP_KEY, Chunk, ChunkKey, Maker
 from expeditions.wild.expedition import Expedition
 from expeditions.wild.maps import SIZE, read_map
+from expeditions.wild.pickups import Food
 from expeditions.wild.things import Thing
 
 EMPTY = ("",) * SIZE
@@ -92,6 +93,11 @@ class Recorder:
 
     def words(self) -> list[str]:
         return [args[2] for args in self.named("text")]
+
+
+def have(game: Expedition, food: Food) -> None:
+    """Give the party ``food``'s effect, as eating it does."""
+    game.effects.start(food, food.steps, food.blocks)
 
 
 def way_of(enemy: Thing) -> tuple[int, int]:

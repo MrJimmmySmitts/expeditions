@@ -67,15 +67,15 @@ def header_text(game: Expedition) -> tuple[str, str, str]:
 def footer_text(game: Expedition) -> str:
     """Return the line under the view: the effects on and their seconds, or the level's stats.
 
-    A shield says how many blocks it has left too.
+    One that blocks says how many blocks it has left too.
     """
-    shown = game.effects.shown()
+    shown = game.effects.shown(Food)
     if not shown:
         return game.stats.summary
     parts = []
     for food, seconds in shown:
-        blocks = f", {game.effects.blocks} blocks" if food is Food.SHIELD else ""
-        parts.append(f"{food.label} {seconds}s{blocks}")
+        blocks = game.effects.charges_left(food)
+        parts.append(f"{food.label} {seconds}s" + (f", {blocks} blocks" if blocks else ""))
     return " · ".join(parts)
 
 

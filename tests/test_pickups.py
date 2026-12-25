@@ -12,13 +12,12 @@ os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testi
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from arcadekit.core import STEPS_A_SECOND, Control
-from worlds import START_ROW, play, put, steps, tap
+from worlds import START_ROW, have, play, put, steps, tap
 
 from expeditions.wild.chunks import TREATS, generate
-from expeditions.wild.effects import Effects
 from expeditions.wild.expedition import START_LENGTH
 from expeditions.wild.maps import read_map
-from expeditions.wild.pickups import SHIELD_BLOCKS, Food
+from expeditions.wild.pickups import Food
 from expeditions.wild.things import Kind, Thing
 
 
@@ -36,48 +35,10 @@ class FoodTests(unittest.TestCase):
         self.assertEqual(Food.BERRIES.growth(1), 1)
         self.assertEqual(Food.TONIC.growth(1), 0)
 
-    def test_only_the_three_treats_are_timed(self) -> None:
-        timed = {food for food in Food if food.timed}
-        self.assertEqual(timed, {Food.TONIC, Food.SHIELD, Food.TRINKET})
-
-
-class EffectsTests(unittest.TestCase):
-    def test_an_effect_counts_down_and_ends(self) -> None:
-        effects = Effects()
-        effects.start(Food.RATION)
-        self.assertFalse(effects.left, "feeding gives no effect")
-        effects.start(Food.TRINKET)
-        for _ in range(Food.TRINKET.steps - 1):
-            effects.tick()
-        self.assertEqual(effects.shown(), [(Food.TRINKET, 1)])
-        effects.tick()
-        self.assertFalse(effects.on(Food.TRINKET))
-        self.assertEqual(effects.shown(), [])
-
-    def test_eating_again_starts_it_afresh(self) -> None:
-        effects = Effects()
-        effects.start(Food.TONIC)
-        for _ in range(STEPS_A_SECOND * 5):
-            effects.tick()
-        effects.start(Food.TONIC)
-        self.assertEqual(effects.left[Food.TONIC], Food.TONIC.steps)
-
-    def test_a_shield_ends_when_its_blocks_are_used(self) -> None:
-        effects = Effects()
-        self.assertFalse(effects.block(), "nothing to block with")
-        effects.start(Food.SHIELD)
-        for _ in range(SHIELD_BLOCKS):
-            self.assertTrue(effects.block())
-        self.assertFalse(effects.on(Food.SHIELD))
-        self.assertFalse(effects.block())
-
-    def test_a_shield_run_out_of_time_blocks_nothing(self) -> None:
-        effects = Effects()
-        effects.start(Food.SHIELD)
-        for _ in range(Food.SHIELD.steps):
-            effects.tick()
-        self.assertEqual(effects.blocks, 0)
-        self.assertFalse(effects.block())
+    def test_only_the_three_treats_last_and_only_a_shield_blocks(self) -> None:
+        lasting = {food: food.steps // STEPS_A_SECOND for food in Food if food.steps}
+        self.assertEqual(lasting, {Food.TONIC: 8, Food.SHIELD: 12, Food.TRINKET: 10})
+        self.assertEqual({food: food.blocks for food in Food if food.blocks}, {Food.SHIELD: 3})
 
 
 class EatingTests(unittest.TestCase):
@@ -113,14 +74,14 @@ class EatingTests(unittest.TestCase):
 
     def test_a_tonic_wears_off(self) -> None:
         game = play("    Sp", speed=1000)
-        game.effects.start(Food.TONIC)
+        have(game, Food.TONIC)
         steps(game, Food.TONIC.steps)
         self.assertFalse(game.effects.on(Food.TONIC))
 
     def test_a_shield_blocks_bumps_then_is_used_up(self) -> None:
         game = play("    So#")
         steps(game, 2 * game.steps_per_move)
-        for _ in range(SHIELD_BLOCKS - 1):
+        for _ in range(Food.SHIELD.blocks - 1):
             tap(game, Control.RIGHT)
             steps(game, 1)
         self.assertEqual(game.length, START_LENGTH, "three bumps blocked")
@@ -129,19 +90,35 @@ class EatingTests(unittest.TestCase):
         steps(game, 1)
         self.assertEqual(game.length, START_LENGTH - 1, "the fourth costs a cell")
 
+    def test_eating_again_starts_it_afresh(self) -> None:
+        game = play("    So        o", speed=20)
+        steps(game, 20)
+        self.assertTrue(game.effects.use(Food.SHIELD))
+        steps(game, 9 * 20)
+        self.assertEqual(game.effects.left[Food.SHIELD], Food.SHIELD.steps, "all its time")
+        self.assertEqual(game.effects.charges_left(Food.SHIELD), 3, "and all its blocks")
+
+    def test_a_shield_run_out_of_time_blocks_nothing(self) -> None:
+        game = play(" r  S", speed=1000)
+        have(game, Food.SHIELD)
+        for _ in range(Food.SHIELD.steps):
+            game.effects.tick()
+        steps(game, Kind.GOBLIN.steps)
+        self.assertEqual(game.length, START_LENGTH - 1)
+
     def test_a_shield_blocks_a_bite(self) -> None:
         game = play(" r  S", speed=1000)
-        game.effects.start(Food.SHIELD)
+        have(game, Food.SHIELD)
         steps(game, Kind.GOBLIN.steps)
         self.assertEqual(game.length, START_LENGTH)
-        self.assertEqual(game.effects.blocks, SHIELD_BLOCKS - 1)
+        self.assertEqual(game.effects.charges_left(Food.SHIELD), Food.SHIELD.blocks - 1)
         self.assertTrue(game.enemies[0].resting, "the goblin still turns away and rests")
 
     def test_a_trinket_keeps_goblins_and_crows_off(self) -> None:
         for trinket in (False, True):
             game = play(" r  S", speed=1000)
             if trinket:
-                game.effects.start(Food.TRINKET)
+                have(game, Food.TRINKET)
             goblin = game.enemies[0]
             steps(game, Kind.GOBLIN.steps * 4)
             bitten = game.length < START_LENGTH
@@ -150,7 +127,7 @@ class EatingTests(unittest.TestCase):
 
     def test_a_trinket_leaves_the_others_be(self) -> None:
         game = play("    S", speed=1000)
-        game.effects.start(Food.TRINKET)
+        have(game, Food.TRINKET)
         tail = game.body[-1]
         put(game, Thing(Kind.BEETLE, (tail[0] - 1, tail[1])))
         steps(game, Kind.BEETLE.steps)

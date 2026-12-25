@@ -12,7 +12,7 @@ os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testi
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from arcadekit.core import Control
-from worlds import EMPTY, Recorder, camp, maps, play, put, steps
+from worlds import EMPTY, Recorder, camp, have, maps, play, put, steps
 
 from expeditions.classic import Snake
 from expeditions.drawing.look import FIGURE, RATION, look_of
@@ -70,8 +70,8 @@ class DrawingTests(unittest.TestCase):
     def test_the_line_under_shows_the_effects_and_their_seconds(self) -> None:
         game = everything()
         self.assertEqual(footer_text(game), game.stats.summary, "the level's stats with none on")
-        game.effects.start(Food.TONIC)
-        game.effects.start(Food.SHIELD)
+        have(game, Food.TONIC)
+        have(game, Food.SHIELD)
         self.assertEqual(footer_text(game), "Battle tonic 8s · Shield 12s, 3 blocks")
         for _ in range(121):
             game.effects.tick()

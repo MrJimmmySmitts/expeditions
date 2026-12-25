@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))
 from alloengine.recording import Look, Scene
 from arcadekit.core import STEPS_A_SECOND, Control
 from sketchkit.sketch import Sketch
-from worlds import EMPTY, Recorder, Steady, camp, maps, play, put, steps, tap
+from worlds import EMPTY, Recorder, Steady, camp, have, maps, play, put, steps, tap
 
 from expeditions.classic import COLUMNS, ROWS, WAYS, Snake
 from expeditions.drawing.wild import draw_game
@@ -52,7 +52,8 @@ def state(game: Snake | Expedition, whole: bool = False) -> str:
     if isinstance(game, Expedition):
         said += [
             game.grow, game.stall, game.bash_now, game.slow, game.bumped, game.keys, game.chests,
-            game.furthest, game.view, game.pace, game.effects.blocks, game.effects.shown(),
+            game.furthest, game.view, game.pace, game.effects.charges_left(Food.SHIELD),
+            [(food.name, left) for food, left in game.effects.shown(Food)],
             [food.name for food in Food if game.effects.on(food)],
             [_thing(thing) for thing in game.enemies],
         ]  # fmt: skip
@@ -172,7 +173,7 @@ def treasure(level: int, food: Food | None) -> Iterator[str | Look]:
     game = play("    S", for_level(level), speed=20)
     put(game, treasure_cache((10, 8)), treasure_cache((12, 8)))
     if food:
-        game.effects.start(food)
+        have(game, food)
     return watched(game, ARENA)
 
 
@@ -190,7 +191,7 @@ def arena(enemy: Kind, food: Food | None, level: int) -> Iterator[str | Look]:
         if step % 24 == 0:
             tap(game, lead.choice(OUT))
         if food and step % (6 * STEPS_A_SECOND) == 0:
-            game.effects.start(food)
+            have(game, food)
         game.step()
         yield state(game, whole=step % 60 == 0)
         if step % 30 == 0:

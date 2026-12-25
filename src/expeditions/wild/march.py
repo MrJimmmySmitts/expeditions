@@ -31,11 +31,11 @@ from __future__ import annotations
 from collections import deque
 
 from arcadekit.core import ArcadeGame, Control, Phase
+from arcadekit.effects import Effects
 
 from expeditions.classic import MOST_QUEUED, WAYS, Crash, Way
 from expeditions.outfit import PLAIN
 from expeditions.stats import PartyStats
-from expeditions.wild.effects import Effects
 from expeditions.wild.enemies import Sight, Walk
 from expeditions.wild.pickups import TONIC_MIGHT, Food
 from expeditions.wild.things import Cell, Kind, Thing
@@ -69,7 +69,7 @@ class Marcher(ArcadeGame):
         self.bash_now = False
         self.slow = 0  # moves left slowed by vines
         self.bumped: Cell | None = None  # what the party is stalled against
-        self.effects = Effects()
+        self.effects: Effects[Food] = Effects()  # by the food that gave each
         self.keys = 0  # keys held
         self.chests = 0  # chests opened
         self._since_move = 0
@@ -279,7 +279,7 @@ class Marcher(ArcadeGame):
         self.take_food(cell)
         self.score += food.points
         self.grow += food.growth(self.stats.renown)
-        self.effects.start(food)
+        self.effects.start(food, food.steps, food.blocks)
 
     def _pass_over(self, thing: Thing) -> None:
         """Pass over ``thing``: a key is picked up, vines torn (and it slows the party)."""
@@ -311,7 +311,8 @@ class Marcher(ArcadeGame):
         self.bumped = cell
         hot = self.effects.on(Food.TONIC)
         broke = thing.harm(self.stats.damage * (TONIC_MIGHT if hot else 1))
-        if not hot and not self.effects.block() and self.random.random() >= self.stats.save_chance:
+        spared = hot or self.effects.use(Food.SHIELD)
+        if not spared and self.random.random() >= self.stats.save_chance:
             self.lose_cell()
         if self.over:
             return
@@ -355,7 +356,7 @@ class Marcher(ArcadeGame):
 
     def _bitten(self, walk: Walk) -> None:
         """Lose the last adventurer (unless a shield blocks it) to an enemy on its ``walk``."""
-        if not self.effects.block():
+        if not self.effects.use(Food.SHIELD):
             self.lose_cell()
         walk.bit(BITE_REST)
 
