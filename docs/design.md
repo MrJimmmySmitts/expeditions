@@ -1,4 +1,8 @@
-# Expeditions: the design
+# Expeditions
+
+How far out can you get? The snake game, grown into a wilderness with no edge.
+
+## What it is
 
 A party of adventurers in single file is the snake; the open world is the wilderness. The
 game began as Snake in [Number Go Up](https://github.com/MrJimmmySmitts/number-go-up),
@@ -7,7 +11,31 @@ with the cast and the words of the wilderness. The rules are the same.
 
 How it began, inside Number Go Up, is in [origins.md](origins.md).
 
-## The party
+Lead a party of adventurers in single file out from camp. The party is your health: every
+boulder, wolf and goblin thief it runs into costs the adventurer at the back, and every ration it
+picks up recruits another. There are two modes: **Explore**, the wilderness, and **Classic**, the
+snake game it grew from.
+
+It's free and offline: no accounts, servers or tracking. It runs on Windows, Linux and Android,
+and inside Number Go Up as one of its Side Quests.
+
+## The world
+
+You lead **the party**: adventurers in single file, a leader in front. **The camp** is a calm
+place where every expedition starts, and **the wilderness** round it has no edge: brambles,
+boulders and vines, supply caches others left, wolves, beetles, crows, goblin thieves, and a troll
+further out. Its **landmarks** each hide a chest.
+
+The tone is an adventure, and a dare: each ring out is harder and worth more. There's no story
+beyond this.
+
+## How it plays
+
+Set out from camp, gather rations to recruit, bash what's in the way or go round it, and reach a
+new ring, harder and worth more. An expedition ends when there's no one left, or the leader walks
+into the party. How far it got and the chests it opened raise the party's level for the next.
+
+### The party
 
 The party moves a cell at a time, the leader in front and the rest following in single
 file. It waits until the first arrow key, which sets it off that way.
@@ -27,7 +55,7 @@ file. It waits until the first arrow key, which sets it off that way.
   rests a second, so it can't wear the party down while it sits beside it.
 - A party with no one left, or whose leader walks into it, ends the game.
 
-## Explore: the wilderness
+### Explore: the wilderness
 
 - **No edge.** The world goes on in every way, made of 16 by 16 **chunks**. Each chunk is
   made from the run's seed and its own place, so it comes out the same whichever way the
@@ -43,6 +71,61 @@ file. It waits until the first arrow key, which sets it off that way.
 - **Only what is near moves**: enemies within two chunks of the leader's.
 - **The view** is 24 by 16 cells and follows the leader, moving only when it comes within
   7 cells of a side or 5 of the top or bottom.
+
+### Levels
+
+The party's stats come from its level only: never picked within a run, bought or used up.
+Each level above 1 raises the next of Might (damage), Armour (a quarter chance a bump
+costs no one, per point), Reflex (a longer grace window), Renown (more adventurers per
+ration) and Stealth (goblins notice the party later), in turn, up to each one's most.
+Level 1 is a fresh party, which can still go anywhere.
+
+On its own, the game raises the level from experience: each expedition earns a point for
+each ring reached and 2 for each chest opened (Classic earns none: it has no stats).
+Level 2 takes 2 experience, and each level after 2 more than the last, up to level 13,
+where every stat is at its most. Number Go Up brings the character's level instead, the
+cosmetics worn (as an `Outfit`), and a prize box for each new ring and chest
+(`boxes_earned`).
+
+### Classic
+
+The snake game it began as: a party on a 24 by 16 walled field, a ration at a time. It
+speeds up every 4 rations, from 8 cells a second to 20; a wall or the party ends it, and
+filling every cell wins it. It has its own best score.
+
+### Records
+
+Each mode keeps its top 10 scores, each with the day it was played. A win always pops
+them up (arcadeshell's records), the new game marked and the other mode's a pick away;
+any other game does if it places, so the first ten games of a mode always do, then only
+the ones that make the top 10.
+
+### The save
+
+`save.json`: the party's experience, the mode last picked, the top 10 scores (each with its day: a recordkit `RecordBook` under `records`; an older
+save's best score carries on as its first) and games
+played in each mode, the furthest ring ever reached and the chests opened. It's checked
+as it's read; a damaged one is put aside as `save.json.damaged`, never deleted.
+
+<!-- engine: controls -->
+### Controls
+
+- Arrow keys or WASD lead the party. In Explore, running into something costs an adventurer: turn away, or keep going to bash it. A tonic, shield or trinket helps for a few seconds. Keys open locked gates and chests
+
+| Control | Keys |
+| --- | --- |
+| Left | Left, A |
+| Right | Right, D |
+| Up | Up, W |
+| Down | Down, S |
+| Action | Enter |
+| Alt | X |
+| Pause | Space |
+
+Variants: Explore, Classic.
+<!-- engine: end -->
+
+## What's in it
 
 ### The cast
 
@@ -78,44 +161,83 @@ Handmade chunks found now and then from their ring, each with a chest and the ke
 reach it: the standing stones (from ring 2), the abandoned camp (3), the goblin warren
 (4) and the troll's lair (5).
 
-## Levels
+## What it's made of
 
-The party's stats come from its level only: never picked within a run, bought or used up.
-Each level above 1 raises the next of Might (damage), Armour (a quarter chance a bump
-costs no one, per point), Reflex (a longer grace window), Renown (more adventurers per
-ration) and Stealth (goblins notice the party later), in turn, up to each one's most.
-Level 1 is a fresh party, which can still go anywhere.
+<!-- engine: roles -->
+### Entity: what's there
 
-On its own, the game raises the level from experience: each expedition earns a point for
-each ring reached and 2 for each chest opened (Classic earns none: it has no stats).
-Level 2 takes 2 experience, and each level after 2 more than the last, up to level 13,
-where every stat is at its most. Number Go Up brings the character's level instead, the
-cosmetics worn (as an `Outfit`), and a prize box for each new ring and chest
-(`boxes_earned`).
+None of its own.
 
-## Classic
+### Behaviour: where they go next
 
-The snake game it began as: a party on a 24 by 16 walled field, a ration at a time. It
-speeds up every 4 rations, from 8 cells a second to 20; a wall or the party ends it, and
-filling every cell wins it. It has its own best score.
+- **Walk**: One enemy's way of walking, a cell at a time, and how it's getting on.
+  - **Wander**: Goes anywhere, rarely doubling back.
+  - **Plod**: Goes straight on, and turns back at anything in its way.
+  - **Patrol**: Goes straight on, turning right at anything in its way, and takes the food it finds.
+  - **Forage**: Makes for the nearest food and takes it; with none about, it wanders.
+  - **Chase**: Chases the back of the party once it's near enough (Stealth keeps it off longer).
 
-## The save
+### Action: what's done
 
-`save.json`: the party's experience, the mode last picked, the top 10 scores (each with its day: a recordkit `RecordBook` under `records`; an older
-save's best score carries on as its first) and games
-played in each mode, the furthest ring ever reached and the chests opened. It's checked
-as it's read; a damaged one is put aside as `save.json.damaged`, never deleted.
+None of its own.
 
-## Drawing
+### Effect: what's on someone for a while
+
+None of its own.
+
+### Rule: what's in force, told of each moment
+
+None of its own.
+
+### Piece: what's on the screen
+
+None of its own.
+<!-- engine: end -->
+
+## How it looks and sounds
+
+A light theme and a dark one, forest teal on each (`palette`). The drawing uses only the theme's
+colours, so an app's own palette draws it as well. There's no sound yet.
+
+### Drawing
 
 Placeholders until the art comes: each adventurer a round figure, the leader ringed; each
 thing a plain shape in a colour, an enemy a circle with its letter (w, B, c, g, T) and
 dots for health still to take. Only what's in view is drawn, in an order that holds from
 frame to frame (enemies last), so the phone sends little when the view or an enemy moves.
 
-## Records
+## What was decided
 
-Each mode keeps its top 10 scores, each with the day it was played. A win always pops
-them up (arcadeshell's records), the new game marked and the other mode's a pick away;
-any other game does if it places, so the first ten games of a mode always do, then only
-the ones that make the top 10.
+- **No edge** (6 December 2026). The snake had levels, each a walled room with a goal; the open
+  world took their place, and the handmade rooms came back as landmarks.
+- **The party is its health.** Running into something costs an adventurer, not the game.
+- **Strength comes from the level alone**, never picked within a run, bought or used up. Pickups
+  help for a few seconds, and a fresh party can still go anywhere.
+- **Food doesn't grow back**, so the party keeps moving.
+- **Every run starts at the camp.** That was open in the first design.
+- **Slower and sparser** (7 December 2026). The first pace was too fast to steer and the first
+  chunks too busy, so the party and its enemies were slowed and there are fewer of them.
+- **Two of the engine's roles** (December 2026). Each enemy's walk is a Behaviour, answering in
+  squares, and a pickup's effect is the engine's own Effect, timed and counted, with no class of
+  its own as it does nothing by itself. The things in the wilderness aren't entities: that role is
+  for distance and reach in smooth space, and here everything is a square away or it isn't. There
+  are no actions, rules or pieces: the party has one thing to do, bash; nothing is picked up that
+  changes the rules for good; and the screen is one drawing with a line above it and one below.
+
+## Where it stands
+
+Everything in the design is built, on the computer and the phone. Version 0.4.0 plays as 0.3.5
+did: it moved the game onto AlloEngine, and its window and phone screen are arcadeshell's.
+
+The art is placeholders, and there's no sound.
+
+<!-- engine: kits -->
+Made with: arcadekit, sketchkit, arcadeshell, recordkit, savekit.
+<!-- engine: end -->
+
+## What's next
+
+- Art, in place of the placeholders.
+- Sound. A sound pack to choose among the cosmetics waits until there are sounds.
+
+Nothing else is planned.
