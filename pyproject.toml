@@ -13,13 +13,14 @@ license-files = ["LICENSE"]
 dependencies = [
     # The libraries from alloworld-kits: any release in these ranges, so an app needn't wait
     # for this game to take a fix (requirements/libs.txt pins the tag it's tested on).
-    "arcadekit>=0.4.6,<0.5",
-    "sketchkit>=0.4.6,<0.5",
+    "arcadekit>=0.4.27,<0.5",
+    "sketchkit>=0.4.9,<0.5",
     "settingskit>=0.2.0,<0.3",
-    "menukit>=0.5.0,<0.6",
-    "arcadeshell>=0.9.0,<0.10",
+    "menukit>=0.5.4,<0.6",
+    "arcadeshell>=0.9.13,<0.10",
     "savekit>=0.1.1,<0.2",
     "recordkit>=0.1.0,<0.2",
+    "hudkit>=0.1.1,<0.2",
 ]
 
 [project.optional-dependencies]
@@ -43,7 +44,8 @@ target-version = "py311"
 extend-include = ["*.pyw"]
 extend-exclude = ["mobile/build", "mobile/src/expeditions", "mobile/src/arcadekit",
                   "mobile/src/sketchkit", "mobile/src/arcadeshell", "mobile/src/menukit",
-                  "mobile/src/settingskit", "mobile/src/savekit", "mobile/src/recordkit"]
+                  "mobile/src/settingskit", "mobile/src/savekit", "mobile/src/recordkit",
+                  "mobile/src/hudkit"]
 
 [tool.ruff.lint]
 select = [
@@ -105,6 +107,6 @@ extend_exclude = ["tools", "packaging", "mobile", "tests"]
 PySide6-Essentials = "PySide6"
 
 [tool.deptry.per_rule_ignores]
-# arcadeshell's title menu needs them, and they're on no index: declared so the
-# tag in requirements/libs.txt installs them (and the APK's build copies them).
-DEP002 = ["menukit", "settingskit"]
+# arcadeshell's title menu needs them (hudkit through menukit), and they're on no index:
+# declared so the tag in requirements/libs.txt installs them (and the APK's build copies them).
+DEP002 = ["menukit", "settingskit", "hudkit"]
