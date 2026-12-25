@@ -55,8 +55,8 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | `words` | What's said: a finished expedition, the party's level, the records |
 | `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save |
 | `embed` | Everything another app (Number Go Up) takes, in one place: the spec, the party and its outfit, the modes and `make()`, the two games and the boxes earned; never the standalone app's save, keeper or windows (`tests/test_embed.py` checks) |
-| `desktop/` | The Qt window: `style`, `window`, `main` |
-| `phone/` | The Flet app: `app` |
+| `app` | The game standing alone, as arcadeshell's `App`: its title, colours, save, level and records |
+| `desktop/`, `phone/` | Opening that in arcadeshell's window (Qt) and phone screen (Flet) |
 
 The libraries are from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits),
 asked for by version range in `pyproject.toml` (any release in it will do, so an app

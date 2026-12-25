@@ -109,4 +109,5 @@ PySide6-Essentials = "PySide6"
 [tool.deptry.per_rule_ignores]
 # arcadeshell's title menu needs them (hudkit through menukit), and they're on no index:
 # declared so the tag in requirements/libs.txt installs them (and the APK's build copies them).
-DEP002 = ["menukit", "settingskit", "hudkit"]
+# The window is arcadeshell's, so only it imports PySide6: the desktop extra still installs it.
+DEP002 = ["menukit", "settingskit", "hudkit", "PySide6-Essentials"]

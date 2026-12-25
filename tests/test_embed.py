@@ -6,7 +6,8 @@ import subprocess
 import sys
 import unittest
 
-STANDALONE = ("expeditions.keeper", "expeditions.save", "expeditions.ledger",
+STANDALONE = ("expeditions.app", "expeditions.keeper", "expeditions.save",
+              "expeditions.ledger",
               "expeditions.desktop", "expeditions.phone", "expeditions.__main__",
               "menukit", "settingskit", "PySide6", "flet")  # fmt: skip
 
