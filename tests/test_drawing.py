@@ -7,22 +7,26 @@ from typing import cast
 
 from arcadekit.core import Control
 from sketches import Recorder
-from sketchkit.palette import Palette
+from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 from trekkit.filing import FileGame
 from trekkit.pickups import Pickup, have
 from trekkit.things import Kind, Thing
 from trekkit.worn import Worn
-from worlds import play, steps, tap
+from worlds import MIRE, play, steps, tap
 
 from expeditions.drawing import EXPLORE_LOOK, draw
 from expeditions.modes import CLASSIC, EXPLORE, make
 from expeditions.palette import DARK, LIGHT
 from expeditions.party import Party, for_level
+from expeditions.wild.expedition import Expedition
+from expeditions.wild.land import SIZE
 from expeditions.wild.pickups import PICKUPS, SHIELD, TONIC
-from expeditions.wild.things import CACHE, CHEST, ENEMIES, GATE, KEY, KINDS, TREASURE
+from expeditions.wild.things import CACHE, CHEST, ENEMIES, GATE, KEY, KINDS, LURKER, TREASURE
 
 WORN = Worn("#d4a017", "#4a5568", "#5b8c3a", "#7d3c98", "#c9a66b", "#e0592a")
+
+TINT = mix(LIGHT.field, LIGHT.amber, 0.16)
 
 
 def drawn(game: FileGame, colours: Palette = LIGHT) -> Recorder:
@@ -52,7 +56,7 @@ class LookTests(unittest.TestCase):
 
     def test_each_enemy_has_a_letter_of_its_own(self) -> None:
         letters = [EXPLORE_LOOK.sign(enemy).letter for enemy in ENEMIES]
-        self.assertEqual(letters, ["w", "B", "c", "g", "T"])
+        self.assertEqual(letters, ["w", "B", "c", "g", "T", "L"])
         shapes = [EXPLORE_LOOK.sign(lock).shape for lock in (KEY, GATE, CHEST)]
         self.assertEqual(len(set(shapes)), 3)
 
@@ -62,6 +66,23 @@ class LookTests(unittest.TestCase):
 
     def test_the_field_leaves_a_line_above_and_below(self) -> None:
         self.assertEqual(drawn(play("    S")).named("frame"), [(0, 1, 24, 16)])
+
+    def test_the_marsh_is_tinted_and_named_and_its_lurkers_are_bubbles(self) -> None:
+        game = Expedition(1, maker=MIRE.area)
+        steps(game, 1)
+        plain = drawn(play("    S"))
+        self.assertNotIn(TINT, {how.get("fill") for how in plain.how("box")})
+        self.assertIn(TINT, {how.get("fill") for how in drawn(game).how("box")})
+        game.line.cells[0] = (SIZE, 8)
+        self.assertEqual(drawn(game).words()[0], "Ring 1 · Marsh")
+        lurker = play("    S", speed=1000)
+        lurker.ground.put(Thing(LURKER, (12, 12)))
+        self.assertNotIn("L", drawn(lurker).words())
+        steps(lurker, LURKER.every)
+        self.assertNotIn("L", drawn(lurker).words(), "no one's near")
+        lurker.ground.put(Thing(LURKER, (6, 10)))
+        steps(lurker, LURKER.every)
+        self.assertIn("L", drawn(lurker).words())
 
     def test_both_modes_draw_in_both_themes_and_in_whats_worn(self) -> None:
         for mode in (EXPLORE, CLASSIC):

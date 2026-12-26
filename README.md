@@ -3,7 +3,8 @@
 Lead a party of adventurers in single file out into the wilderness. The party is your
 health: every boulder, wolf and goblin thief it runs into costs the adventurer at the
 back, and every ration it picks up recruits another. The wilderness has no edge, and
-each ring further from camp is harder and worth more: how far out can you get? Keys open
+each ring further from camp is harder and worth more, with marsh from the fourth: how far out can
+you get? Keys open
 the gates of landmarks and the chests inside, tonics and shields help for a few seconds,
 and each expedition raises the party's level, which makes it stronger. Classic, the
 snake game it grew from, is a mode beside it.
@@ -48,7 +49,7 @@ Everything but `desktop/` and `phone/` is toolkit-free (`tests/test_layout.py` c
 
 | Module | What's in it |
 | --- | --- |
-| `wild/` | Explore, the open wilderness, described with trekkit: `things` (the cast), `pickups` (what each gives), `landmarks` (the handmade places), `land` (the camp, and what each ring holds) and `expedition` (a `WildGame`: how long the party is, how fast it goes, and its chests) |
+| `wild/` | Explore, the open wilderness, described with trekkit: `things` (the cast), `pickups` (what each gives), `landmarks` (the handmade places), `land` (the camp, and what each ring holds), `marsh` (the country further out) and `expedition` (a `WildGame`: how long the party is, how fast it goes, and its chests) |
 | `party` | Who sets out: what a level gives (Might, Armour, Reflex, Renown, Stealth), and what's worn |
 | `modes` | Explore and Classic (trekkit's `SnakeGame` on a field of its own), `make()` one, and the prize boxes it earned |
 | `drawing` | How each mode differs from trekkit's looks: which shape, colour and letter stands for what, and the words round the field |

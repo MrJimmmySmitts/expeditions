@@ -7,10 +7,11 @@ from __future__ import annotations
 
 from sketchkit.sketch import Sketch
 from trekkit.look import SnakeLook, TrekLook, usual
-from trekkit.signs import As, berries, block, creature, lump
+from trekkit.signs import As, berries, block, creature, lump, pool, reeds
 from trekkit.snake import SnakeGame
 
 from expeditions.wild.expedition import ABOVE, BELOW, Expedition
+from expeditions.wild.marsh import MARSH
 from expeditions.wild.pickups import BERRIES, PICKUPS
 from expeditions.wild.things import (
     BEETLE,
@@ -18,6 +19,9 @@ from expeditions.wild.things import (
     CACHE,
     CROW,
     GOBLIN,
+    LURKER,
+    POOL,
+    REEDS,
     TREASURE,
     TROLL,
     WOLF,
@@ -33,11 +37,15 @@ EXPLORE_LOOK = TrekLook(
         CROW: As(creature, "purple", "c"),
         GOBLIN: As(creature, "amber", "g"),
         TROLL: As(creature, "text", "T"),
+        LURKER: As(creature, "red", "L"),
+        POOL: As(pool, "primary"),
+        REEDS: As(reeds, "green"),
         BERRIES: As(berries, "purple"),
     },
     usual(PICKUPS, lambda game: game.stats.summary),
     top=ABOVE,
     bottom=BELOW,
+    grounds={MARSH.name: "amber"},
 )
 """The wilderness: what the level gives under it, while nothing's been picked up."""
 CLASSIC_LOOK = SnakeLook()

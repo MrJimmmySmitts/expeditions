@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from arcadekit.core import Control
 from trekkit.filing import FileGame
 from trekkit.land import START, Area, Maker, Place
@@ -10,10 +12,14 @@ from trekkit.maps import read
 from expeditions.party import FRESH, Stats
 from expeditions.wild.expedition import Expedition
 from expeditions.wild.land import LAND, SIZE
+from expeditions.wild.marsh import MARSH
 
 EMPTY = ("",) * SIZE
 ROW = 8
 """The row the party sets off along."""
+
+MIRE = replace(LAND, countries=(replace(MARSH, first=1, chance=1),), patch=1)
+"""The wilderness, all marsh from the first ring."""
 
 
 def maps(rows: dict[Place, tuple[str, ...]]) -> Maker:

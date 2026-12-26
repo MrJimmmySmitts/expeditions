@@ -28,7 +28,7 @@ from trekkit.snake import SnakeGame
 from trekkit.things import Kind, Thing
 from trekkit.ways import ARROWS, Way, apart
 from trekkit.worn import PLAIN, Worn
-from worlds import EMPTY, Steady, camp, maps, play, steps, tap
+from worlds import EMPTY, MIRE, Steady, camp, maps, play, steps, tap
 
 from expeditions.drawing import draw
 from expeditions.modes import CLASSIC, EXPLORE, FIELD, make
@@ -36,6 +36,7 @@ from expeditions.palette import DARK, LIGHT
 from expeditions.party import Party, for_level
 from expeditions.wild.expedition import Expedition
 from expeditions.wild.landmarks import LANDMARKS
+from expeditions.wild.marsh import SHRINE
 from expeditions.wild.pickups import PICKUPS, RATION, SHIELD, TONIC, TRINKET
 from expeditions.wild.things import ENEMIES, KEY, KINDS, TREASURE
 
@@ -44,6 +45,7 @@ LEVELS = (1, 2, 3, 5, 8, 13)  # a fresh party, one point of Might, of Armour, ..
 WORN = Worn(party="#112233", leader="#445566", food="#778899", ground="#aabbcc",
             trail="#ddeeff", fall="#123456")  # fmt: skip
 OUT = (Control.RIGHT, Control.DOWN, Control.LEFT, Control.UP)
+PLACES = (*LANDMARKS, SHRINE)
 SIGHT = 9  # how far off the hand sees food, in cells
 
 
@@ -215,10 +217,16 @@ def arena(enemy: Kind, pickup: Pickup | None, level: int) -> Iterator[str | Look
 
 def landmark(number: int, level: int) -> Iterator[str | Look]:
     """Lead a party with a key or two through a landmark, beside the camp."""
-    here = maps({START: camp("    S"), (1, 0): LANDMARKS[number].rows, (2, 0): EMPTY})
+    here = maps({START: camp("    S"), (1, 0): PLACES[number].rows, (2, 0): EMPTY})
     game = Expedition(number, for_level(level), here)
     game.keys, game.line.grow = 1, 10
     return watched(game, RUN, random.Random(number * 7 + level), Control.RIGHT)
+
+
+def marsh(seed: int, level: int) -> Iterator[str | Look]:
+    """Lead a party of ``level`` out into a world that's all marsh past the camp."""
+    game = Expedition(seed, for_level(level), MIRE.area)
+    return watched(game, RUN, random.Random(seed), OUT[seed % 4])
 
 
 def classic(seed: int, worn: Worn) -> Iterator[str | Look]:
@@ -278,7 +286,9 @@ SCENES: dict[str, Scene] = {
        for kind in ENEMIES
        for pickup in (None, TONIC, SHIELD, TRINKET) for level in (1, 13)},
     **{f"{place.name}, level {level}": partial(landmark, number, level)
-       for number, place in enumerate(LANDMARKS) for level in (1, 5, 13)},
+       for number, place in enumerate(PLACES) for level in (1, 5, 13)},
+    **{f"marsh {seed}, level {level}": partial(marsh, seed, level)
+       for seed in range(4) for level in (3, 13)},
     **{f"classic {seed}": partial(classic, seed, WORN if seed == 2 else PLAIN)
        for seed in range(4)},
     "classic, into a wall": partial(turned, (Control.UP,)),

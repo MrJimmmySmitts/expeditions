@@ -9,17 +9,18 @@ from arcadekit.core import Control, Phase, replay
 from trekkit.land import START
 from trekkit.maps import read
 from trekkit.pickups import Pickup, have
-from trekkit.recipes import made
+from trekkit.recipes import Recipe, made
 from trekkit.things import Kind, Thing
 from trekkit.trek import SPENT
-from trekkit.walks import Chase, Forage, Patrol, Plod, Wander
-from worlds import EMPTY, Steady, maps, play, steps, tap
+from trekkit.walks import Chase, Forage, Lurk, Patrol, Plod, Wander
+from worlds import EMPTY, MIRE, Steady, maps, play, steps, tap
 
 from expeditions.modes import boxes_earned
 from expeditions.party import for_level
 from expeditions.wild.expedition import Expedition
 from expeditions.wild.land import LAND, SIZE, WILDERNESS
 from expeditions.wild.landmarks import LANDMARKS
+from expeditions.wild.marsh import MARSH, SHRINE
 from expeditions.wild.pickups import BERRIES, FEAST, PICKUPS, RATION, SHIELD, TONIC, TRINKET
 from expeditions.wild.things import (
     BEETLE,
@@ -33,6 +34,9 @@ from expeditions.wild.things import (
     GOBLIN,
     KEY,
     KINDS,
+    LURKER,
+    POOL,
+    REEDS,
     TREASURE,
     TROLL,
     VINES,
@@ -43,11 +47,11 @@ RING = 200
 """Areas of a ring looked at, to say what's in it."""
 
 
-def found(ring: int) -> list[Kind | Pickup]:
-    """Return everything in :data:`RING` areas of ``ring``."""
+def found(ring: int, recipe: Recipe = WILDERNESS) -> list[Kind | Pickup]:
+    """Return everything in :data:`RING` areas of ``ring``, made to ``recipe``."""
     everything: list[Kind | Pickup] = []
     for seed in range(RING):
-        area = read(made(WILDERNESS, SIZE, ring, random.Random(seed)), SIZE, LAND.legend)
+        area = read(made(recipe, SIZE, ring, random.Random(seed)), SIZE, LAND.legend)
         everything += [thing.kind for thing in area.things]
         everything += area.pickups.values()
     return everything
@@ -61,6 +65,7 @@ class CastTests(unittest.TestCase):
                 CACHE: (2, 0), TREASURE: (3, 10), BOULDER: (None, 0), BRAMBLE: (1, 2),
                 GATE: (None, 0), CHEST: (None, 20), VINES: (None, 0), KEY: (None, 0),
                 WOLF: (1, 1), BEETLE: (3, 3), CROW: (1, 1), GOBLIN: (2, 2), TROLL: (10, 10),
+                POOL: (None, 0), REEDS: (None, 0), LURKER: (3, 3),
             },
         )  # fmt: skip
 
@@ -68,7 +73,7 @@ class CastTests(unittest.TestCase):
         self.assertEqual(
             {kind: (kind.walk, kind.every) for kind in ENEMIES},
             {WOLF: (Wander, 45), BEETLE: (Plod, 30), CROW: (Forage, 24), GOBLIN: (Chase, 36),
-             TROLL: (Patrol, 42)},
+             TROLL: (Patrol, 42), LURKER: (Lurk, 18)},
         )  # fmt: skip
         self.assertFalse([kind for kind in KINDS if kind.walks and kind not in ENEMIES])
 
@@ -120,8 +125,9 @@ class CastTests(unittest.TestCase):
                     steps(game, enemy.every)
                     self.assertEqual(game.line.length < 6, not (trinket and kept))
 
-    def test_vines_slow_four_moves(self) -> None:
+    def test_vines_slow_four_moves_and_reeds_two(self) -> None:
         self.assertEqual((VINES.slows, VINES.solid), (4, False))
+        self.assertEqual((REEDS.slows, REEDS.solid), (2, False))
 
 
 class LandTests(unittest.TestCase):
@@ -171,6 +177,45 @@ class LandTests(unittest.TestCase):
     def test_everything_has_its_letter(self) -> None:
         self.assertEqual(len(LAND.legend.kinds), len(KINDS))
         self.assertEqual(len(LAND.legend.foods), len(PICKUPS))
+
+
+class MarshTests(unittest.TestCase):
+    def test_its_half_the_country_from_ring_4(self) -> None:
+        self.assertEqual((MARSH.name, MARSH.first, MARSH.chance), ("Marsh", 4, 0.5))
+        self.assertEqual(LAND.countries, (MARSH,))
+        self.assertEqual((MARSH.landmarks, SHRINE.first), ((SHRINE,), 5))
+        there = [thing.kind for thing in read(SHRINE.rows, SIZE, LAND.legend).things]
+        self.assertEqual((there.count(CHEST), there.count(GATE), there.count(KEY)), (1, 1, 2))
+
+    def test_what_grows_and_lives_there(self) -> None:
+        marsh, wild = set(found(6, MARSH.recipe)), set(found(6))
+        self.assertLessEqual({POOL, REEDS, LURKER, CACHE, TREASURE, CROW, BEETLE, *PICKUPS}, marsh)
+        self.assertFalse(marsh & {BOULDER, VINES, WOLF, GOBLIN, TROLL})
+        self.assertFalse(wild & {POOL, REEDS, LURKER})
+
+    def test_there_are_reeds_a_lurker_and_food_in_every_marsh(self) -> None:
+        for seed in range(50):
+            area = MIRE.area(seed, (1, 0))
+            kinds = [thing.kind for thing in area.things.values()]
+            if CHEST in kinds:
+                continue
+            self.assertIn(kinds.count(LURKER), (1, 2))
+            self.assertTrue(6 <= kinds.count(REEDS) <= 12)
+            self.assertGreaterEqual(kinds.count(POOL), 5)
+            self.assertLessEqual({RATION, BERRIES}, set(area.pickups.values()))
+
+    def test_a_lurker_comes_out_bites_and_lies_low_again(self) -> None:
+        game = play("    S", speed=1000)
+        tail = game.line.tail
+        lurker = Thing(LURKER, (tail[0], tail[1] + 4))
+        game.ground.put(lurker)
+        steps(game, 3 * LURKER.every)
+        self.assertFalse(lurker.hidden)
+        self.assertEqual(game.line.length, 6)
+        steps(game, LURKER.every)
+        self.assertEqual(game.line.length, 5)
+        steps(game, LURKER.every)
+        self.assertTrue(lurker.hidden and lurker.resting)
 
 
 class ExpeditionTests(unittest.TestCase):

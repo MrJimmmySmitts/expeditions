@@ -72,6 +72,13 @@ file. It waits until the first arrow key, which sets it off that way.
 - **The view** is 24 by 16 cells and follows the leader, moving only when it comes within
   7 cells of a side or 5 of the top or bottom.
 
+### The marsh
+
+From ring 4, about half the wilderness is marsh, in patches three chunks across: brown ground, and
+the ring says "Marsh". Pools spread across it instead of boulders, reeds slow the party, and bog
+lurkers lie low between them. There are no wolves, goblins or trolls, and a little more to eat.
+It's found from the run's seed like everything else, and the wilderness round it is as it was.
+
 ### Levels
 
 The party's stats come from its level only: never picked within a run, bought or used up.
@@ -110,7 +117,7 @@ as it's read; a damaged one is put aside as `save.json.damaged`, never deleted.
 <!-- engine: controls -->
 ### Controls
 
-- Arrow keys or WASD lead the party. In Explore, running into something costs an adventurer: turn away, or keep going to bash it. A tonic, shield or trinket helps for a few seconds. Keys open locked gates and chests
+- Arrow keys or WASD lead the party. In Explore, running into something costs an adventurer: turn away, or keep going to bash it. A tonic, shield or trinket helps for a few seconds. Keys open locked gates and chests. Further out, bubbles in the marsh mean something's lying low
 
 | Control | Keys |
 | --- | --- |
@@ -137,12 +144,15 @@ Variants: Explore, Classic.
 | Obstacle | Locked gate | A key opens it; without one the party stalls, losing no one |
 | Obstacle | Chest | A key opens it: 20 points and a feast |
 | Obstacle | Vines | Not solid; cut through, they slow the party for a few moves |
+| Obstacle | Pool | Marsh only. Never breaks: go round |
+| Obstacle | Reeds | Marsh only. Not solid; pushed through, they slow the party for two moves |
 | Pickup | Key | Picked up in passing, kept for the run |
 | Enemy | Wolf pup | Wanders; weak (1). From ring 1 |
 | Enemy | Giant beetle | Armoured (3); walks straight, turning back at anything. From ring 2 |
 | Enemy | Crow | Flies to the nearest food and takes it (1). From ring 2 |
 | Enemy | Goblin thief | Chases the back of the party once near enough (2). From ring 3 |
 | Enemy | Troll | The boss (10): patrols, turning right at anything; takes food. From ring 4 |
+| Enemy | Bog lurker | Marsh only (3). Lies low, only bubbles to see, until anyone comes within 4 cells; then it goes for them, bites, and lies low again |
 
 ### Pickups
 
@@ -153,13 +163,14 @@ Variants: Explore, Classic.
 | Feast | 5 | Three adventurers (more with Renown) |
 | Battle tonic | 1 | 8 s: bumps cost no one, and the party's Might is twice as strong |
 | Shield | 1 | 12 s: blocks the next 3 blows or bumps |
-| Trinket | 1 | 10 s: goblins and crows keep off, busy with the shiny thing |
+| Trinket | 1 | 10 s: goblins, crows and bog lurkers keep off, busy with the shiny thing |
 
 ### Landmarks
 
 Handmade chunks found now and then from their ring, each with a chest and the keys to
 reach it: the standing boulders (from ring 2), the abandoned camp (3), the goblin warren
-(4) and the troll's lair (5).
+(4) and the troll's lair (5). The marsh has its own: the sunken shrine (5), an island with one
+gated way across.
 
 ## What it's made of
 
@@ -170,7 +181,7 @@ None of its own.
 
 ### Behaviour: where they go next
 
-The engine's own: `Chase`, `Forage`, `Patrol`, `Plod`, `Wander`.
+The engine's own: `Chase`, `Forage`, `Lurk`, `Patrol`, `Plod`, `Wander`.
 
 ### Action: what's done
 
@@ -197,7 +208,7 @@ colours, so an app's own palette draws it as well. There's no sound yet.
 ### Drawing
 
 Placeholders until the art comes: each adventurer a round figure, the leader ringed; each
-thing a plain shape in a colour, an enemy a circle with its letter (w, B, c, g, T) and
+thing a plain shape in a colour, an enemy a circle with its letter (w, B, c, g, T, L) and
 dots for health still to take. Only what's in view is drawn, in an order that holds from
 frame to frame (enemies last), so the phone sends little when the view or an enemy moves.
 
@@ -216,6 +227,8 @@ frame to frame (enemies last), so the phone sends little when the view or an ene
   single file, bumping and bashing, keys, pickups, how each enemy walks, land made from the seed,
   the view, the shapes and the save. The game says what's in the wilderness, where it's found and
   what a level gives. It plays as it did before in 129 recorded scenes.
+- **The marsh** (27 December 2026). The first new country: a description in `wild/marsh.py`. For it
+  the engine learned lands of more than one country, pools that spread, and creatures that lie low.
 - **No entities.** That role is for distance and reach in smooth space, and here everything is a
   square away or it isn't.
 

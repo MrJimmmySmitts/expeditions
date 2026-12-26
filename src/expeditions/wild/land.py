@@ -8,6 +8,7 @@ from trekkit.maps import Legend, padded
 from trekkit.recipes import NONE, Cast, Clumps, Recipe, Scatter
 
 from expeditions.wild.landmarks import LANDMARKS, SIZE
+from expeditions.wild.marsh import MARSH
 from expeditions.wild.pickups import BERRIES, FEAST, PICKUPS, RATION, SHIELD, TONIC, TRINKET
 from expeditions.wild.things import (
     BEETLE,
@@ -65,5 +66,5 @@ WILDERNESS = Recipe(
 )
 """More enemies, and tougher ones, more boulders and fewer rations each ring further out."""
 
-LAND = Land(SIZE, Legend(KINDS, PICKUPS), CAMP, WILDERNESS, LANDMARKS)
-"""All of it."""
+LAND = Land(SIZE, Legend(KINDS, PICKUPS), CAMP, WILDERNESS, LANDMARKS, countries=(MARSH,))
+"""All of it, with patches of marsh further out."""
