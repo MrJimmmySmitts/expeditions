@@ -1,16 +1,15 @@
-"""The expeditions as arcadeshell's screens show them: :data:`SPEC` (no toolkit).
+"""Expeditions as arcadeshell's screens show it: :data:`SPEC` (no toolkit).
 
-One :class:`~arcadeshell.spec.GameSpec` for the desktop and the phone: the two
-modes, the drawing, the keys and the arrows under the field, and how to play.
-An app that brings the game into its own (with its own key, name, level or
-prizes) makes a copy with :func:`dataclasses.replace`.
+One for the desktop and the phone: its two modes, the drawing, and how to play; the keys and the
+arrows under the field are the engine's for any trek. An app that brings the game into its own
+(with its own key, name, level or prizes) makes a copy with :func:`dataclasses.replace`.
 """
 
 from __future__ import annotations
 
-from arcadeshell.spec import GameSpec
+from alloengine.trek import trek_spec
 
-from expeditions.drawing.wild import draw_game
+from expeditions.drawing import draw
 from expeditions.modes import MODES, make
 
 CONTROLS = (
@@ -35,20 +34,15 @@ TOUCH_HELP = (
 )
 """How to play, on the phone."""
 
-SPEC = GameSpec(
-    key="expeditions",
-    name="Expeditions",
-    make=make,
-    draw=draw_game,
+SPEC = trek_spec(
+    "expeditions",
+    "Expeditions",
+    make,
+    draw,
     icon="🧭",
-    ready="Press an arrow key to set off",
     variants=MODES,
     controls=CONTROLS,
     touch_help=TOUCH_HELP,
-    touch_ready="Tap, or an arrow, to set off",
-    taps=True,
-    pad=True,
-    restarts=True,
     new_label="Reset",
 )
 """The expeditions, Explore first."""

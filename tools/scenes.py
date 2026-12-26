@@ -19,69 +19,79 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))
 
 from alloengine.recording import Look, Scene
 from arcadekit.core import STEPS_A_SECOND, Control
+from arcadekit.paths import Cell
+from sketches import Recorder
 from sketchkit.sketch import Sketch
-from worlds import EMPTY, Recorder, Steady, camp, have, maps, play, put, steps, tap
+from trekkit.land import START
+from trekkit.pickups import Pickup, have
+from trekkit.snake import SnakeGame
+from trekkit.things import Kind, Thing
+from trekkit.ways import ARROWS, Way, apart
+from trekkit.worn import PLAIN, Worn
+from worlds import EMPTY, Steady, camp, maps, play, steps, tap
 
-from expeditions.classic import COLUMNS, ROWS, WAYS, Snake
-from expeditions.drawing.wild import draw_game
-from expeditions.modes import CLASSIC, EXPLORE, make
-from expeditions.outfit import Outfit
+from expeditions.drawing import draw
+from expeditions.modes import CLASSIC, EXPLORE, FIELD, make
 from expeditions.palette import DARK, LIGHT
-from expeditions.party import Party
-from expeditions.stats import for_level
-from expeditions.wild.chunks import CAMP_KEY
+from expeditions.party import Party, for_level
 from expeditions.wild.expedition import Expedition
 from expeditions.wild.landmarks import LANDMARKS
-from expeditions.wild.pickups import Food
-from expeditions.wild.things import Kind, Thing, treasure_cache
+from expeditions.wild.pickups import PICKUPS, RATION, SHIELD, TONIC, TRINKET
+from expeditions.wild.things import ENEMIES, KEY, KINDS, TREASURE
 
 RUN, ARENA, SNAKE = 90, 20, 60  # seconds
 LEVELS = (1, 2, 3, 5, 8, 13)  # a fresh party, one point of Might, of Armour, ... , every stat full
-WORN = Outfit(party="#112233", leader="#445566", rations="#778899", ground="#aabbcc",
-              trail="#ddeeff", fall="#123456")  # fmt: skip
+WORN = Worn(party="#112233", leader="#445566", food="#778899", ground="#aabbcc",
+            trail="#ddeeff", fall="#123456")  # fmt: skip
 OUT = (Control.RIGHT, Control.DOWN, Control.LEFT, Control.UP)
 SIGHT = 9  # how far off the hand sees food, in cells
 
 
-def state(game: Snake | Expedition, whole: bool = False) -> str:
+Game = SnakeGame | Expedition
+
+
+def state(game: Game, whole: bool = False) -> str:
     """Return all that's going on; with ``whole``, everything in the world found so far too."""
+    line, fell = game.line, game.fell
     said: list[object] = [
-        game.phase.name, game.score, game.won, list(game.body), game.way.name,
-        [way.name for way in game.turns], game.crash, game.random.getstate()[1][-1],
+        game.phase.name, game.score, game.won, list(line.cells), line.way.name,
+        [way.name for way in line.turns], fell and (fell.cell, fell.into),
+        game.random.getstate()[1][-1],
     ]  # fmt: skip
-    if isinstance(game, Expedition):
+    if isinstance(game, SnakeGame):
+        said.append(game.food)
+        return repr(said)
+    had = game.had
+    said += [
+        line.grow, game.stall, game._again, game.slowed, game.bumped, game.keys, game.chests,
+        game.furthest, game.window.corner, game.pace, had.charges_left(SHIELD),
+        [(pickup.name, left) for pickup, left in had.shown(PICKUPS)],
+        [pickup.name for pickup in PICKUPS if had.on(pickup)],
+        [_thing(thing) for thing in game.ground.walkers(line.head)],
+    ]  # fmt: skip
+    if whole:
         said += [
-            game.grow, game.stall, game.bash_now, game.slow, game.bumped, game.keys, game.chests,
-            game.furthest, game.view, game.pace, game.effects.charges_left(Food.SHIELD),
-            [(food.name, left) for food, left in game.effects.shown(Food)],
-            [food.name for food in Food if game.effects.on(food)],
-            [_thing(thing) for thing in game.enemies],
+            (place, [_thing(area.things[cell]) for cell in sorted(area.things)],
+             [(cell, area.pickups[cell].name) for cell in sorted(area.pickups)])
+            for place, area in sorted(game.world.areas.items())
         ]  # fmt: skip
-        if whole:
-            said += [
-                (key, [_thing(chunk.things[cell]) for cell in sorted(chunk.things)],
-                 [(cell, chunk.food[cell].name) for cell in sorted(chunk.food)])
-                for key, chunk in sorted(game.world.chunks.items())
-            ]  # fmt: skip
-    else:
-        said.append(game.ration)
     return repr(said)
 
 
 def _thing(thing: Thing) -> tuple[object, ...]:
     walk = thing.walk
-    going = (walk.way, walk.rest, walk.since_move) if walk else ((1, 0), 0, 0)
-    return (thing.kind.name, thing.cell, thing.health, thing.toughness, thing.treasure, *going)
+    going = (walk.way.value, walk.rest, walk.since_move) if walk else ()
+    return (thing.kind.name, thing.cell, thing.health, *going)
 
 
-def seen(game: Snake | Expedition, *, dark: bool = False) -> Look:
+def seen(game: Game, *, dark: bool = False) -> Look:
     """Return what's drawn of ``game``."""
     sketch = Recorder(DARK if dark else LIGHT)
-    draw_game(cast(Sketch, sketch), game)
+    draw(cast(Sketch, sketch), game)
     return Look(repr(sketch.marks))
 
 
-def watched(game: Snake | Expedition, seconds: int, lead: random.Random | None = None,
+def watched(game: Game, seconds: int, lead: random.Random | None = None,
             out: Control = Control.RIGHT) -> Iterator[str | Look]:  # fmt: skip
     """Play ``game`` for ``seconds``, led by a hand that chooses by ``lead`` (none: left alone)."""
     for step in range(seconds * STEPS_A_SECOND):
@@ -97,101 +107,103 @@ def watched(game: Snake | Expedition, seconds: int, lead: random.Random | None =
             return
 
 
-def steer(game: Snake | Expedition, lead: random.Random, out: Control) -> None:
+def steer(game: Game, lead: random.Random, out: Control) -> None:
     """Press the arrow for the best way on, or now and then any that doesn't end it."""
-    x, y = game.head
+    line = game.line
     if lead.random() < 0.03:
         control = lead.choice(OUT)
-        if (x + WAYS[control].across, y + WAYS[control].down) not in game.body:
-            tap(cast(Expedition, game), control)
+        if ARROWS[control].beyond(line.head) not in line.cells:
+            tap(game, control)
         return
     wanted = _wanted(game)
     best, most = None, -1e9
-    for control, way in WAYS.items():
-        cell = (x + way.across, y + way.down)
-        if cell in game.body or not _open(game, cell):
+    for control, way in ARROWS.items():
+        cell = way.beyond(line.head)
+        if cell in line.cells or not _open(game, cell):
             continue
         worth = lead.random() + (0.6 if control is out else 0) + 100 * _room(game, cell)
         if wanted is not None:
-            worth -= abs(wanted[0] - cell[0]) + abs(wanted[1] - cell[1])
+            worth -= apart(wanted, cell)
         if worth > most:
             best, most = control, worth
-    if best is not None and WAYS[best] is not game.way:
-        tap(cast(Expedition, game), best)
+    if best is not None and ARROWS[best] is not line.way:
+        tap(game, best)
 
 
-def _room(game: Snake | Expedition, cell: tuple[int, int]) -> int:
+def _room(game: Game, cell: Cell) -> int:
     """Return how many cells can be reached from ``cell``, as far as the party's length."""
-    body, enough = set(game.body), len(game.body) + 4
+    body, enough = set(game.line.cells), len(game.line.cells) + 4
     found, edge = {cell}, [cell]
     while edge and len(found) < enough:
-        x, y = edge.pop(0)
-        for way in WAYS.values():
-            beside = (x + way.across, y + way.down)
+        here = edge.pop(0)
+        for way in ARROWS.values():
+            beside = way.beyond(here)
             if beside not in found and beside not in body and _open(game, beside):
                 found.add(beside)
                 edge.append(beside)
     return min(len(found), enough)
 
 
-def _open(game: Snake | Expedition, cell: tuple[int, int]) -> bool:
-    if isinstance(game, Snake):
-        return 0 <= cell[0] < COLUMNS and 0 <= cell[1] < ROWS
-    thing = game.thing_at(cell)
+def _open(game: Game, cell: Cell) -> bool:
+    if isinstance(game, SnakeGame):
+        return 0 <= cell[0] < FIELD.columns and 0 <= cell[1] < FIELD.rows
+    thing = game.ground.thing_at(cell)
     return thing is None or not thing.kind.solid or (thing.kind.locked and game.keys > 0)
 
 
-def _wanted(game: Snake | Expedition) -> tuple[int, int] | None:
+def _wanted(game: Game) -> Cell | None:
     """Return the nearest thing worth going for: a ration, a key, or a lock with a key held."""
-    if isinstance(game, Snake):
-        return game.ration
-    x, y = game.head
-    found = list(game.food_in_sight())
-    for chunk in game.world.around(game.head):
-        found += [thing.cell for thing in chunk.things.values()
-                  if thing.kind is Kind.KEY or (thing.kind.locked and game.keys)]  # fmt: skip
-    near = [(abs(cx - x) + abs(cy - y), (cx, cy)) for cx, cy in found]
+    if isinstance(game, SnakeGame):
+        return game.food
+    head = game.line.head
+    found = list(game.ground.pickups(head))
+    for area in game.world.around(head):
+        found += [thing.cell for thing in area.things.values()
+                  if thing.kind is KEY or (thing.kind.locked and game.keys)]  # fmt: skip
+    near = [(apart(cell, head), cell) for cell in found]
     near = [item for item in near if item[0] <= SIGHT]
     return min(near)[1] if near else None
 
 
-def run(seed: int, level: int, worn: Outfit | None) -> Iterator[str | Look]:
+def run(seed: int, level: int, worn: Worn) -> Iterator[str | Look]:
     """Lead a party of ``level`` out into the world of ``seed``, the way the seed says."""
-    party = Party(level=level, outfit=worn) if worn else Party(level=level)
-    return watched(make(seed, EXPLORE, party), RUN, random.Random(seed), OUT[seed % 4])
+    game = make(seed, EXPLORE, Party(level, worn))
+    return watched(game, RUN, random.Random(seed), OUT[seed % 4])
 
 
-def bumped(thing: Kind, level: int) -> Iterator[str | Look]:
-    """Run a party into three of ``thing`` in a row and press on, with a key if it's locked."""
-    game = play("    S" + (Kind.KEY.char if thing.locked else " ") + f" {thing.char} " * 3,
+def bumped(kind: Kind, level: int) -> Iterator[str | Look]:
+    """Run a party into three of ``kind`` in a row and press on, with a key if it's locked."""
+    game = play("    S" + (KEY.mark if kind.locked else " ") + f" {kind.mark} " * 3,
                 for_level(level), speed=20)  # fmt: skip
     return watched(game, ARENA)
 
 
-def treasure(level: int, food: Food | None) -> Iterator[str | Look]:
-    """Run a party into a treasure cache, having had ``food``."""
+def treasure(level: int, pickup: Pickup | None) -> Iterator[str | Look]:
+    """Run a party into a treasure cache, having had ``pickup``."""
     game = play("    S", for_level(level), speed=20)
-    put(game, treasure_cache((10, 8)), treasure_cache((12, 8)))
-    if food:
-        have(game, food)
+    for cell in ((10, 8), (12, 8)):
+        game.ground.put(Thing(TREASURE, cell))
+    if pickup:
+        have(game.had, pickup)
     return watched(game, ARENA)
 
 
-def arena(enemy: Kind, food: Food | None, level: int) -> Iterator[str | Look]:
-    """Let four of ``enemy`` loose round a party walking about, ``food`` had every few seconds."""
-    seed = list(Kind).index(enemy) * 10 + level
-    game = Steady(seed, for_level(level), maker=maps({CAMP_KEY: camp("    S")}))
-    game.steps, game.grow = 24, 12
-    put(game, *[Thing(enemy, cell) for cell in ((9, 5), (2, 11), (12, 12), (1, 3))])
+def arena(enemy: Kind, pickup: Pickup | None, level: int) -> Iterator[str | Look]:
+    """Let four of ``enemy`` loose round a party walking about, given ``pickup`` now and then."""
+    seed = ENEMIES.index(enemy) * 10 + 70 + level
+    game = Steady(seed, for_level(level), maps({START: camp("    S")}))
+    game.steps, game.line.grow = 24, 12
+    for cell in ((9, 5), (2, 11), (12, 12), (1, 3)):
+        game.ground.put(Thing(enemy, cell))
     for cell in ((8, 3), (3, 13), (14, 9), (11, 2)):
-        game.add_food(cell, food or Food.RATION)
+        game.ground.leave(cell, pickup or RATION)
     lead = random.Random(seed)
     tap(game, Control.RIGHT)
     for step in range(ARENA * STEPS_A_SECOND):
         if step % 24 == 0:
             tap(game, lead.choice(OUT))
-        if food and step % (6 * STEPS_A_SECOND) == 0:
-            have(game, food)
+        if pickup and step % (6 * STEPS_A_SECOND) == 0:
+            have(game.had, pickup)
         game.step()
         yield state(game, whole=step % 60 == 0)
         if step % 30 == 0:
@@ -203,26 +215,24 @@ def arena(enemy: Kind, food: Food | None, level: int) -> Iterator[str | Look]:
 
 def landmark(number: int, level: int) -> Iterator[str | Look]:
     """Lead a party with a key or two through a landmark, beside the camp."""
-    here = maps({CAMP_KEY: camp("    S"), (1, 0): LANDMARKS[number].rows, (2, 0): EMPTY})
-    game = Expedition(number, for_level(level), maker=here)
-    game.keys, game.grow = 1, 10
+    here = maps({START: camp("    S"), (1, 0): LANDMARKS[number].rows, (2, 0): EMPTY})
+    game = Expedition(number, for_level(level), here)
+    game.keys, game.line.grow = 1, 10
     return watched(game, RUN, random.Random(number * 7 + level), Control.RIGHT)
 
 
-def classic(seed: int, worn: Outfit | None) -> Iterator[str | Look]:
+def classic(seed: int, worn: Worn) -> Iterator[str | Look]:
     """Play the classic for its rations."""
-    party = Party(outfit=worn) if worn else Party()
-    return watched(make(seed, CLASSIC, party), SNAKE, random.Random(seed))
+    return watched(make(seed, CLASSIC, Party(worn=worn)), SNAKE, random.Random(seed))
 
 
 def turned(presses: tuple[Control, ...]) -> Iterator[str | Look]:
     """Play the classic, eight long, with only ``presses``, a move apart, till it crashes."""
-    game = Snake(3)
-    x, y = game.body[-1]
-    game.body.extend((x - i, y) for i in range(1, 6))
+    game = SnakeGame(3, FIELD)
+    x, y = game.line.tail
+    game.line.cells.extend((x - i, y) for i in range(1, 6))
     for control in presses:
-        game.press(control)
-        game.release(control)
+        tap(game, control)
         for _ in range(16):
             game.step()
             yield state(game)
@@ -231,12 +241,13 @@ def turned(presses: tuple[Control, ...]) -> Iterator[str | Look]:
 
 def filled() -> Iterator[str | Look]:
     """Eat the classic's last ration, with every other cell taken."""
-    game = Snake(5)
-    rows = [[(x, y) for x in range(COLUMNS)][:: 1 if y % 2 else -1] for y in range(ROWS)]
+    game = SnakeGame(5, FIELD)
+    rows = [[(x, y) for x in range(FIELD.columns)][:: 1 if y % 2 else -1]
+            for y in range(FIELD.rows)]  # fmt: skip
     path = [cell for row in rows for cell in row]  # to and fro, from the top right
-    game.body.clear()
-    game.body.extend(path[1:])
-    game.ration, game.way = path[0], WAYS[Control.RIGHT]
+    game.line.cells.clear()
+    game.line.cells.extend(path[1:])
+    game.food, game.line.way = path[0], Way.RIGHT
     game.start()
     yield from watched(game, 2)
 
@@ -244,7 +255,7 @@ def filled() -> Iterator[str | Look]:
 def knotted() -> Iterator[str | Look]:
     """Have a long party in the open walk into itself."""
     game = play("    S", speed=10)
-    game.grow = 8
+    game.line.grow = 8
     steps(game, 120)
     for control in (Control.DOWN, Control.LEFT, Control.UP):
         tap(game, control)
@@ -255,20 +266,20 @@ def knotted() -> Iterator[str | Look]:
 
 SCENES: dict[str, Scene] = {
     **{f"run {seed}, level {LEVELS[seed % 6]}":
-       partial(run, seed, LEVELS[seed % 6], WORN if seed % 5 == 0 else None)
+       partial(run, seed, LEVELS[seed % 6], WORN if seed % 5 == 0 else PLAIN)
        for seed in range(24)},
-    **{f"into {kind.label}, level {level}": partial(bumped, kind, level)
-       for kind in Kind for level in (1, 3, 13)},
-    **{f"treasure, {food.label if food else 'nothing'} had, level {level}":
-       partial(treasure, level, food)
-       for food in (None, Food.TONIC, Food.SHIELD) for level in (1, 2, 13)},
-    **{f"{kind.label}s loose, {food.label if food else 'nothing'} had, level {level}":
-       partial(arena, kind, food, level)
-       for kind in Kind if kind.enemy
-       for food in (None, Food.TONIC, Food.SHIELD, Food.TRINKET) for level in (1, 13)},
+    **{f"into {kind.name}, level {level}": partial(bumped, kind, level)
+       for kind in KINDS if kind is not TREASURE for level in (1, 3, 13)},
+    **{f"treasure, {pickup.name if pickup else 'nothing'} had, level {level}":
+       partial(treasure, level, pickup)
+       for pickup in (None, TONIC, SHIELD) for level in (1, 2, 13)},
+    **{f"{kind.name}s loose, {pickup.name if pickup else 'nothing'} had, level {level}":
+       partial(arena, kind, pickup, level)
+       for kind in ENEMIES
+       for pickup in (None, TONIC, SHIELD, TRINKET) for level in (1, 13)},
     **{f"{place.name}, level {level}": partial(landmark, number, level)
        for number, place in enumerate(LANDMARKS) for level in (1, 5, 13)},
-    **{f"classic {seed}": partial(classic, seed, WORN if seed == 2 else None)
+    **{f"classic {seed}": partial(classic, seed, WORN if seed == 2 else PLAIN)
        for seed in range(4)},
     "classic, into a wall": partial(turned, (Control.UP,)),
     "classic, doubled back": partial(turned, (Control.UP, Control.LEFT, Control.DOWN)),

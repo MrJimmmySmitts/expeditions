@@ -1,44 +1,22 @@
-"""The open world's landmarks: handmade chunks with a chest, found further out (no toolkit).
+"""The wilderness's landmarks: handmade places, each with a chest and the keys to reach it.
 
-A landmark takes the place of a made chunk now and then
-(:func:`~expeditions.wild.chunks.make_chunk`): about one chunk in
-:data:`CHANCE` from the ring it first comes in. Each holds a chest behind locked
-gates, caches or enemies, and the keys to reach it, so a landmark never needs a
-key from anywhere else. Like every chunk, its edge is open and no boulder cuts a
-cell off (a gate is a way through, for a party with a key).
+The land refuses one whose edge isn't open, or whose chest can't be opened with the keys inside.
 """
 
 from __future__ import annotations
 
-import random
-from dataclasses import dataclass
+from trekkit.land import Landmark
+from trekkit.maps import padded
 
-from expeditions.wild.maps import SIZE
-
-CHANCE = 0.12
-"""The chance a chunk far enough out is a landmark."""
-CHUNK = tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class Landmark:
-    """A handmade chunk: its name, the first ring it's found in, and its map."""
-
-    name: str
-    first: int
-    rows: CHUNK
-
-
-def _padded(*rows: str) -> CHUNK:
-    """Return ``rows`` with empty rows after them, to a chunk's height."""
-    return rows + ("",) * (SIZE - len(rows))
-
+SIZE = 16
+"""Cells across and down an area of the wilderness."""
 
 LANDMARKS = (
     Landmark(
         "The standing boulders",
         2,
-        _padded(
+        padded(
+            SIZE,
             "",
             "",
             "   k",
@@ -56,7 +34,8 @@ LANDMARKS = (
     Landmark(
         "The abandoned camp",
         3,
-        _padded(
+        padded(
+            SIZE,
             "",
             "",
             "  m      ccc",
@@ -75,7 +54,8 @@ LANDMARKS = (
     Landmark(
         "The goblin warren",
         4,
-        _padded(
+        padded(
+            SIZE,
             "",
             "  k",
             "",
@@ -95,7 +75,8 @@ LANDMARKS = (
     Landmark(
         "The troll's lair",
         5,
-        _padded(
+        padded(
+            SIZE,
             "",
             "",
             "  ############",
@@ -114,19 +95,4 @@ LANDMARKS = (
         ),
     ),
 )
-"""Every landmark, by the first ring it's found in."""
-
-
-def landmark_for(seed: int, ring: int, place: str) -> Landmark | None:
-    """Return the landmark the chunk at ``place`` in ``ring`` is, for a run with ``seed``.
-
-    ``None`` for most chunks. It has its own randomness, so whether a chunk is a
-    landmark leaves how every other chunk is made alone.
-    """
-    found = [landmark for landmark in LANDMARKS if ring >= landmark.first]
-    if not found:
-        return None
-    rng = random.Random(f"{seed}:{place}:landmark")  # noqa: S311 - a game, seeded to repeat
-    if rng.random() >= CHANCE:
-        return None
-    return rng.choice(found)
+"""Each from the ring it's first found in."""

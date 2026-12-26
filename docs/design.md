@@ -84,7 +84,7 @@ On its own, the game raises the level from experience: each expedition earns a p
 each ring reached and 2 for each chest opened (Classic earns none: it has no stats).
 Level 2 takes 2 experience, and each level after 2 more than the last, up to level 13,
 where every stat is at its most. Number Go Up brings the character's level instead, the
-cosmetics worn (as an `Outfit`), and a prize box for each new ring and chest
+cosmetics worn (as a `Worn`), and a prize box for each new ring and chest
 (`boxes_earned`).
 
 ### Classic
@@ -102,7 +102,7 @@ the ones that make the top 10.
 
 ### The save
 
-`save.json`: the party's experience, the mode last picked, the top 10 scores (each with its day: a recordkit `RecordBook` under `records`; an older
+`save.json`: the party's experience, the mode last picked, the top 10 scores (each with its day; an older
 save's best score carries on as its first) and games
 played in each mode, the furthest ring ever reached and the chests opened. It's checked
 as it's read; a damaged one is put aside as `save.json.damaged`, never deleted.
@@ -158,7 +158,7 @@ Variants: Explore, Classic.
 ### Landmarks
 
 Handmade chunks found now and then from their ring, each with a chest and the keys to
-reach it: the standing stones (from ring 2), the abandoned camp (3), the goblin warren
+reach it: the standing boulders (from ring 2), the abandoned camp (3), the goblin warren
 (4) and the troll's lair (5).
 
 ## What it's made of
@@ -170,12 +170,7 @@ None of its own.
 
 ### Behaviour: where they go next
 
-- **Walk**: One enemy's way of walking, a cell at a time, and how it's getting on.
-  - **Wander**: Goes anywhere, rarely doubling back.
-  - **Plod**: Goes straight on, and turns back at anything in its way.
-  - **Patrol**: Goes straight on, turning right at anything in its way, and takes the food it finds.
-  - **Forage**: Makes for the nearest food and takes it; with none about, it wanders.
-  - **Chase**: Chases the back of the party once it's near enough (Stealth keeps it off longer).
+The engine's own: `Chase`, `Forage`, `Patrol`, `Plod`, `Wander`.
 
 ### Action: what's done
 
@@ -217,22 +212,22 @@ frame to frame (enemies last), so the phone sends little when the view or an ene
 - **Every run starts at the camp.** That was open in the first design.
 - **Slower and sparser** (7 December 2026). The first pace was too fast to steer and the first
   chunks too busy, so the party and its enemies were slowed and there are fewer of them.
-- **Two of the engine's roles** (December 2026). Each enemy's walk is a Behaviour, answering in
-  squares, and a pickup's effect is the engine's own Effect, timed and counted, with no class of
-  its own as it does nothing by itself. The things in the wilderness aren't entities: that role is
-  for distance and reach in smooth space, and here everything is a square away or it isn't. There
-  are no actions, rules or pieces: the party has one thing to do, bash; nothing is picked up that
-  changes the rules for good; and the screen is one drawing with a line above it and one below.
+- **Made with the engine alone** (27 December 2026). Every mechanic is the engine's: the party in
+  single file, bumping and bashing, keys, pickups, how each enemy walks, land made from the seed,
+  the view, the shapes and the save. The game says what's in the wilderness, where it's found and
+  what a level gives. It plays as it did before in 129 recorded scenes.
+- **No entities.** That role is for distance and reach in smooth space, and here everything is a
+  square away or it isn't.
 
 ## Where it stands
 
-Everything in the design is built, on the computer and the phone. Version 0.4.0 plays as 0.3.5
-did: it moved the game onto AlloEngine, and its window and phone screen are arcadeshell's.
+Everything in the design is built, on the computer and the phone. It's made from AlloEngine's
+parts alone.
 
 The art is placeholders, and there's no sound.
 
 <!-- engine: kits -->
-Made with: arcadekit, sketchkit, arcadeshell, recordkit, savekit.
+Made with: AlloEngine, arcadekit, sketchkit, arcadeshell, trekkit.
 <!-- engine: end -->
 
 ## What's next

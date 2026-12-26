@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
@@ -21,14 +23,11 @@ try:
 except ImportError:  # the phone's screen is optional on the desktop
     ft = None  # type: ignore[assignment]
 
-from records_help import bests, book
+from trekkit.snake import SnakeGame
 
 from expeditions.app import APP
-from expeditions.classic import Snake
 from expeditions.modes import CLASSIC, EXPLORE
 from expeditions.palette import DARK, LIGHT
-from expeditions.progress import xp_for
-from expeditions.save import NAME, Save, read, store
 from expeditions.wild.expedition import Expedition
 
 
@@ -36,11 +35,17 @@ class AppCase(unittest.TestCase):
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.path = Path(folder.name) / NAME
-        store(self.path, Save(xp=xp_for(2) + 1, records=book({EXPLORE: 1_250})))
+        self.path = Path(folder.name) / "save.json"
+        self.path.write_text(json.dumps({"version": 1, "xp": 3, "best": {EXPLORE: 1250}}))
         home = mock.patch.dict(os.environ, {"EXPEDITIONS_HOME": folder.name})
         home.start()
         self.addCleanup(home.stop)
+
+    def kept(self) -> Any:
+        return json.loads(self.path.read_text(encoding="utf-8"))
+
+    def best(self) -> int:
+        return int(self.kept()["records"][EXPLORE]["entries"][0]["score"])
 
     def finish(self, game: object) -> None:
         """End ``game``, an expedition that got to ring 2 with a new best."""
@@ -76,13 +81,13 @@ class WindowTests(AppCase):
         self.finish(self.page.view.game)
         self.page.view.tick(0.1)
         self.assertIn("your best yet!", self.window.statusBar().currentMessage())
-        self.assertEqual(bests(read(self.path))[EXPLORE], 1_300)
+        self.assertEqual(self.best(), 1_300)
         self.assertEqual(self.window.level.text(), "Party 2 · 3/4 XP")
 
     def test_a_mode_is_remembered(self) -> None:
         self.page.pick(CLASSIC)
-        self.assertEqual(read(self.path).mode, CLASSIC)
-        self.assertIsInstance(self.page.view.game, Snake)
+        self.assertEqual(self.kept()["mode"], CLASSIC)
+        self.assertIsInstance(self.page.view.game, SnakeGame)
         self.assertEqual(self.page.bar.best.text(), "0")
 
     def test_records_and_the_theme(self) -> None:
@@ -134,7 +139,7 @@ class PhoneTests(AppCase):
         assert screen is not None
         self.finish(screen.play.game)
         screen.frame(1 / 60)
-        self.assertEqual(bests(read(self.path)), {EXPLORE: 1_300})
+        self.assertEqual(self.best(), 1_300)
         self.assertEqual(self.phone.host.level.value, "Party 2 · 3/4 XP")
         shown = [call.args[0] for call in page.show_dialog.call_args_list]
         self.assertTrue(any(isinstance(said, ft.SnackBar) for said in shown), "said")

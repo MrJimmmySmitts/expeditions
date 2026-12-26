@@ -6,10 +6,9 @@ import subprocess
 import sys
 import unittest
 
-STANDALONE = ("expeditions.app", "expeditions.keeper", "expeditions.save",
-              "expeditions.ledger",
-              "expeditions.desktop", "expeditions.phone", "expeditions.__main__",
-              "menukit", "settingskit", "PySide6", "flet")  # fmt: skip
+STANDALONE = ("expeditions.app", "expeditions.progress", "alloengine.keeper",
+              "expeditions.desktop", "expeditions.phone", "expeditions.__main__", "PySide6",
+              "flet")  # fmt: skip
 
 
 class EmbedTests(unittest.TestCase):
@@ -35,4 +34,7 @@ class EmbedTests(unittest.TestCase):
         from expeditions import embed
 
         self.assertIsInstance(embed.make(1, embed.EXPLORE, embed.Party()), embed.Expedition)
-        self.assertIsInstance(embed.make(1, embed.CLASSIC, embed.Party()), embed.Snake)
+        self.assertIsInstance(embed.make(1, embed.CLASSIC, embed.Party()), embed.SnakeGame)
+        dressed = embed.make(1, embed.EXPLORE, embed.Party(3, embed.Worn(party="#d4a017")))
+        self.assertEqual(dressed.worn.party, "#d4a017")
+        self.assertEqual(embed.for_level(3).level, 3)

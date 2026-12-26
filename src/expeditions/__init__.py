@@ -1,13 +1,10 @@
 """Expeditions: lead a party of adventurers in single file out into the wilderness.
 
-The rules and drawing have no toolkit: :mod:`expeditions.classic` (the classic
-snake, as a party on a walled field), :mod:`expeditions.wild` (the open
-wilderness: the cast, the chunks, the party's own rules), :mod:`expeditions.stats`
-(what the party's level gives it), :mod:`expeditions.modes` (making either) and
-:mod:`expeditions.drawing`. The party (:mod:`expeditions.party`, in its
-:mod:`expeditions.outfit`) and its progress (:mod:`expeditions.progress`) are
-kept in a save (:mod:`expeditions.save`, :mod:`expeditions.ledger`);
-:mod:`expeditions.keeper` is the host arcadeshell's screens are given, and
-:mod:`expeditions.spec` the game as they show it. The apps:
-:mod:`expeditions.desktop` (Qt) and :mod:`expeditions.phone` (Flet).
+It's built from AlloEngine's parts, and says only what's its own, with no toolkit:
+:mod:`expeditions.wild` (the wilderness: what's in it, where, and an expedition into it),
+:mod:`expeditions.party` (who sets out, and what their level gives them), :mod:`expeditions.modes`
+(making either mode) and :mod:`expeditions.drawing`. :mod:`expeditions.progress` is what's kept
+between games, :mod:`expeditions.spec` the game as the screens show it, and
+:mod:`expeditions.embed` all another app takes. :mod:`expeditions.app` is the game standing alone,
+opened by :mod:`expeditions.desktop` (Qt) and :mod:`expeditions.phone` (Flet).
 """

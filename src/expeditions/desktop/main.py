@@ -1,7 +1,7 @@
 """Expeditions' window: ``python -m expeditions``, or ``Expeditions.pyw``.
 
 Options: ``--light`` for the light theme, ``--seed N`` for a set first game. The save is kept
-in :func:`~expeditions.save.save_dir` (``EXPEDITIONS_HOME`` to try it with a throwaway one).
+in the player's own app data (``EXPEDITIONS_HOME`` to try it with a throwaway one).
 """
 
 from __future__ import annotations
