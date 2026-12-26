@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "expeditions"
-version = "0.4.0"
+version = "0.5.0"
 description = "Expeditions: lead a party of adventurers out into the wilderness, on the desktop and Android."
 readme = "README.md"
 requires-python = ">=3.11"
