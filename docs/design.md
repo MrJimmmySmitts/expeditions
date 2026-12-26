@@ -7,7 +7,7 @@ How far out can you get? The snake game, grown into a wilderness with no edge.
 A party of adventurers in single file is the snake; the open world is the wilderness. The
 game began as Snake in [Number Go Up](https://github.com/MrJimmmySmitts/number-go-up),
 which grew it into a roguelite with no borders; this repository is that game on its own,
-with the cast and the words of the wilderness. The rules are the same.
+with the cast and the words of the wilderness, and since 0.5.0 a marsh further out.
 
 How it began, inside Number Go Up, is in [origins.md](origins.md).
 
@@ -24,7 +24,8 @@ and inside Number Go Up as one of its Side Quests.
 You lead **the party**: adventurers in single file, a leader in front. **The camp** is a calm
 place where every expedition starts, and **the wilderness** round it has no edge: brambles,
 boulders and vines, supply caches others left, wolves, beetles, crows, goblin thieves, and a troll
-further out. Its **landmarks** each hide a chest.
+further out. From ring 4 some of it is **marsh**: pools, reeds, and lurkers under the bubbles.
+Its **landmarks** each hide a chest.
 
 The tone is an adventure, and a dare: each ring out is harder and worth more. There's no story
 beyond this.
@@ -109,10 +110,10 @@ the ones that make the top 10.
 
 ### The save
 
-`save.json`: the party's experience, the mode last picked, the top 10 scores (each with its day; an older
-save's best score carries on as its first) and games
-played in each mode, the furthest ring ever reached and the chests opened. It's checked
-as it's read; a damaged one is put aside as `save.json.damaged`, never deleted.
+`save.json`: the party's experience, the mode last picked, the top 10 scores (each with its
+day; an older save's best score carries on as its first) and games played in each mode, the
+furthest ring ever reached and the chests opened. It's checked as it's read; a damaged one is put
+aside as `save.json.damaged`, never deleted.
 
 <!-- engine: controls -->
 ### Controls
@@ -212,6 +213,9 @@ thing a plain shape in a colour, an enemy a circle with its letter (w, B, c, g, 
 dots for health still to take. Only what's in view is drawn, in an order that holds from
 frame to frame (enemies last), so the phone sends little when the view or an enemy moves.
 
+The marsh is told by its brown ground and its name beside the ring. Its pools fill their cells, so
+they join up, each with a ripple; a lurker lying low is a puddle with red bubbles.
+
 ## What was decided
 
 - **No edge** (6 December 2026). The snake had levels, each a walled room with a goal; the open
@@ -229,13 +233,15 @@ frame to frame (enemies last), so the phone sends little when the view or an ene
   what a level gives. It plays as it did before in 129 recorded scenes.
 - **The marsh** (27 December 2026). The first new country: a description in `wild/marsh.py`. For it
   the engine learned lands of more than one country, pools that spread, and creatures that lie low.
+- **The marsh is further out, not a mode of its own** (27 December 2026), and it comes in patches,
+  so an expedition goes in and out of it.
 - **No entities.** That role is for distance and reach in smooth space, and here everything is a
   square away or it isn't.
 
 ## Where it stands
 
-Everything in the design is built, on the computer and the phone. It's made from AlloEngine's
-parts alone.
+Version 0.5.0: everything in the design is built, on the computer and the phone, from AlloEngine's
+parts alone. The wilderness and Classic play as they always have; the marsh is new.
 
 The art is placeholders, and there's no sound.
 
@@ -248,4 +254,4 @@ Made with: AlloEngine, arcadekit, sketchkit, arcadeshell, trekkit.
 - Art, in place of the placeholders.
 - Sound. A sound pack to choose among the cosmetics waits until there are sounds.
 
-Nothing else is planned.
+- More country, if wanted: each is one more description, as the marsh is.
