@@ -1,327 +1,278 @@
-"""Tests for Snake's open world: the chunks, the world and the run."""
+"""The wilderness: what's in it, where it's found, and an expedition out into it."""
 
 from __future__ import annotations
 
-import os
 import random
-import sys
 import unittest
-from pathlib import Path
-
-os.environ.setdefault("NUMBERGOUP_SILENT", "1")  # never play sounds while testing
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from arcadekit.core import Control, Phase, replay
-from worlds import EMPTY, START_ROW, camp, maps, tap, way_of
+from trekkit.land import START
+from trekkit.maps import read
+from trekkit.pickups import Pickup, have
+from trekkit.recipes import Recipe, made
+from trekkit.things import Kind, Thing
+from trekkit.trek import SPENT
+from trekkit.walks import Chase, Forage, Lurk, Patrol, Plod, Wander
+from worlds import EMPTY, MIRE, Steady, maps, play, steps, tap
 
-from expeditions.classic import COLUMNS, ROWS
-from expeditions.stats import for_level
-from expeditions.wild.chunks import (
-    CAMP_KEY,
-    TROLL_FROM,
-    Chunk,
-    ChunkKey,
-    all_reachable,
-    chunk_of,
-    generate,
-    make_chunk,
-    ring_of,
+from expeditions.modes import boxes_earned
+from expeditions.party import for_level
+from expeditions.wild.expedition import Expedition
+from expeditions.wild.land import LAND, SIZE, WILDERNESS
+from expeditions.wild.landmarks import LANDMARKS
+from expeditions.wild.marsh import MARSH, SHRINE
+from expeditions.wild.pickups import BERRIES, FEAST, PICKUPS, RATION, SHIELD, TONIC, TRINKET
+from expeditions.wild.things import (
+    BEETLE,
+    BOULDER,
+    BRAMBLE,
+    CACHE,
+    CHEST,
+    CROW,
+    ENEMIES,
+    GATE,
+    GOBLIN,
+    KEY,
+    KINDS,
+    LURKER,
+    POOL,
+    REEDS,
+    TREASURE,
+    TROLL,
+    VINES,
+    WOLF,
 )
-from expeditions.wild.expedition import (
-    FASTEST_PACE,
-    RING_POINTS,
-    START_LENGTH,
-    START_PACE,
-    Expedition,
-)
-from expeditions.wild.maps import CAMP, SIZE, read_map
-from expeditions.wild.pickups import Food
-from expeditions.wild.things import Kind, Thing
-from expeditions.wild.view import (
-    MARGIN_ACROSS,
-    MARGIN_DOWN,
-    centred,
-    follow,
-    in_view,
-)
-from expeditions.wild.world import World
+
+RING = 200
+"""Areas of a ring looked at, to say what's in it."""
 
 
-def play(row: str, more: dict[ChunkKey, tuple[str, ...]] | None = None) -> Expedition:
-    """Return a run at its real pace, in an empty world but for the camp's ``row``, set off."""
-    game = Expedition(1, maker=maps({CAMP_KEY: camp(row), **(more or {})}))
-    tap(game, Control.RIGHT)
-    return game
+def found(ring: int, recipe: Recipe = WILDERNESS) -> list[Kind | Pickup]:
+    """Return everything in :data:`RING` areas of ``ring``, made to ``recipe``."""
+    everything: list[Kind | Pickup] = []
+    for seed in range(RING):
+        area = read(made(recipe, SIZE, ring, random.Random(seed)), SIZE, LAND.legend)
+        everything += [thing.kind for thing in area.things]
+        everything += area.pickups.values()
+    return everything
 
 
-def moves(game: Expedition, count: int) -> None:
-    for _ in range(count):
-        for _ in range(game.steps_per_move):
-            game.step()
-
-
-def kinds(chunk: Chunk) -> list[tuple[tuple[int, int], Kind]]:
-    return sorted((cell, thing.kind) for cell, thing in chunk.things.items())
-
-
-class ChunkTests(unittest.TestCase):
-    def test_where_a_cell_is(self) -> None:
-        self.assertEqual(chunk_of((0, 0)), (0, 0))
-        self.assertEqual(chunk_of((15, 15)), (0, 0))
-        self.assertEqual(chunk_of((16, 0)), (1, 0))
-        self.assertEqual(chunk_of((-1, -1)), (-1, -1))
-        self.assertEqual(chunk_of((-16, 0)), (-1, 0))
-        self.assertEqual(chunk_of((-17, 31)), (-2, 1))
-
-    def test_rings_count_out_from_the_camp(self) -> None:
-        self.assertEqual(ring_of(CAMP_KEY), 0)
-        self.assertEqual(ring_of((2, -3)), 3)
-        self.assertEqual(ring_of((-4, 1)), 4)
-
-    def test_the_camp_is_calm(self) -> None:
-        chunk = make_chunk(1, CAMP_KEY)
-        self.assertEqual(chunk.start, (7, 8))
-        self.assertFalse([thing for thing in chunk.things.values() if thing.kind.enemy])
-        self.assertTrue(chunk.food)
-        self.assertEqual(kinds(chunk), kinds(make_chunk(99, CAMP_KEY)), "the same every run")
-
-    def test_a_chunk_repeats_from_its_seed_and_place(self) -> None:
-        first, again = make_chunk(5, (3, -2)), make_chunk(5, (3, -2))
-        self.assertEqual(kinds(first), kinds(again))
-        self.assertEqual(first.food, again.food)
+class CastTests(unittest.TestCase):
+    def test_what_each_takes_and_is_worth(self) -> None:
         self.assertEqual(
-            [way_of(t) for _, t in sorted(first.things.items()) if t.walk],
-            [way_of(t) for _, t in sorted(again.things.items()) if t.walk],
-        )
-        self.assertTrue(all(cell[0] >= 3 * SIZE and cell[1] < -SIZE for cell in first.food))
-        others = [kinds(make_chunk(seed, (3, -2))) for seed in range(6, 10)]
-        self.assertTrue(any(other != kinds(first) for other in others), "seeds differ")
+            {kind: (kind.health, kind.worth) for kind in KINDS},
+            {
+                CACHE: (2, 0), TREASURE: (3, 10), BOULDER: (None, 0), BRAMBLE: (1, 2),
+                GATE: (None, 0), CHEST: (None, 20), VINES: (None, 0), KEY: (None, 0),
+                WOLF: (1, 1), BEETLE: (3, 3), CROW: (1, 1), GOBLIN: (2, 2), TROLL: (10, 10),
+                POOL: (None, 0), REEDS: (None, 0), LURKER: (3, 3),
+            },
+        )  # fmt: skip
 
-    def test_every_chunk_has_an_open_edge_and_no_cell_cut_off(self) -> None:
-        for seed in range(30):
-            for ring in range(1, 10):
-                rows = generate(ring, random.Random(seed))
-                padded = [row.ljust(SIZE) for row in rows]
-                edge = padded[0] + padded[-1] + "".join(row[0] + row[-1] for row in padded)
-                self.assertNotIn(Kind.BOULDER.char, edge, (seed, ring))
-                self.assertTrue(all_reachable(rows), (seed, ring))
+    def test_how_each_enemy_gets_about(self) -> None:
+        self.assertEqual(
+            {kind: (kind.walk, kind.every) for kind in ENEMIES},
+            {WOLF: (Wander, 45), BEETLE: (Plod, 30), CROW: (Forage, 24), GOBLIN: (Chase, 36),
+             TROLL: (Patrol, 42), LURKER: (Lurk, 18)},
+        )  # fmt: skip
+        self.assertFalse([kind for kind in KINDS if kind.walks and kind not in ENEMIES])
 
-    def test_a_sealed_pocket_is_seen(self) -> None:
-        rows = ("", " ###", " # #", " ###", *("",) * (SIZE - 4))
-        self.assertFalse(all_reachable(rows))
-        self.assertTrue(all_reachable(EMPTY))
+    def test_a_cache_leaves_a_ration_one_time_in_three_and_treasure_always(self) -> None:
+        assert CACHE.leaves and TREASURE.leaves and CHEST.leaves
+        self.assertAlmostEqual(CACHE.leaves.chance, 1 / 3)
+        self.assertEqual((TREASURE.leaves.pickup, TREASURE.leaves.chance), (RATION, 1))
+        self.assertEqual((CHEST.leaves.pickup, CHEST.leaves.chance), (FEAST, 1))
+
+    def test_what_each_pickup_gives(self) -> None:
+        for pickup, points, more, seconds in (
+            (RATION, 1, 1, 0), (BERRIES, 0, 1, 0), (FEAST, 5, 3, 0),
+            (TONIC, 1, 0, 8), (SHIELD, 1, 0, 12), (TRINKET, 1, 0, 10),
+        ):  # fmt: skip
+            with self.subTest(pickup.name):
+                game = play(f"    S{pickup.mark}")
+                steps(game, 4)
+                self.assertEqual((game.score, game.line.length), (points, 6 + more))
+                self.assertEqual(game.had.on(pickup), seconds > 0)
+                self.assertEqual(pickup.seconds, seconds)
+
+    def test_a_tonic_makes_bumps_free_and_the_party_hit_twice_as_hard(self) -> None:
+        game = play("    SpT")
+        steps(game, 8)
+        tap(game, Control.RIGHT)
+        steps(game, 1)
+        self.assertEqual((game.score, game.line.length), (11, 6), "a fresh party broke treasure")
+
+    def test_a_shield_blocks_three_bumps(self) -> None:
+        game = play("    So#")
+        steps(game, 8)
+        for _ in range(2):
+            tap(game, Control.RIGHT)
+            steps(game, 1)
+        self.assertEqual(game.line.length, 6)
+        tap(game, Control.RIGHT)
+        steps(game, 1)
+        self.assertEqual(game.line.length, 5, "the fourth costs one")
+
+    def test_a_trinket_keeps_a_goblin_off_and_not_a_beetle(self) -> None:
+        for enemy, kept in ((GOBLIN, True), (BEETLE, False)):
+            for trinket in (False, True):
+                with self.subTest(enemy.name, trinket=trinket):
+                    game = play("    S", speed=1000)
+                    if trinket:
+                        have(game.had, TRINKET)
+                    tail = game.line.tail
+                    game.ground.put(Thing(enemy, (tail[0] - 1, tail[1])))
+                    steps(game, enemy.every)
+                    self.assertEqual(game.line.length < 6, not (trinket and kept))
+
+    def test_vines_slow_four_moves_and_reeds_two(self) -> None:
+        self.assertEqual((VINES.slows, VINES.solid), (4, False))
+        self.assertEqual((REEDS.slows, REEDS.solid), (2, False))
+
+
+class LandTests(unittest.TestCase):
+    def test_the_camp_is_calm(self) -> None:
+        camp = LAND.area(1, START)
+        self.assertEqual(camp.start, (7, 8))
+        self.assertFalse([thing for thing in camp.things.values() if thing.kind.walks])
+        self.assertEqual(set(camp.pickups.values()), {RATION})
+
+    def test_each_comes_in_at_its_ring(self) -> None:
+        firsts: dict[Kind | Pickup, int] = {
+            WOLF: 1, CROW: 2, BEETLE: 2, GOBLIN: 3, TROLL: 4, TREASURE: 2, VINES: 2,
+            TONIC: 2, SHIELD: 2, FEAST: 3, TRINKET: 3,
+        }  # fmt: skip
+        rings = {ring: set(found(ring)) for ring in range(1, 5)}
+        for what, first in firsts.items():
+            for ring, there in rings.items():
+                self.assertEqual(what in there, ring >= first, (what.name, ring))
+        for always in (CACHE, BRAMBLE, RATION, BERRIES, BOULDER):
+            self.assertIn(always, rings[1])
+        self.assertFalse(rings[4] & {KEY, GATE, CHEST}, "only in landmarks")
 
     def test_further_out_is_harder(self) -> None:
-        def cast(ring: int) -> list[Kind]:
-            found = []
-            for seed in range(200):
-                read = read_map(generate(ring, random.Random(seed)), (0, 0))
-                found += [thing.kind for thing in read.things if thing.kind.enemy]
-            return found
+        near, far = found(1), found(8)
 
-        def rations(ring: int) -> int:
-            return sum(
-                list(read_map(generate(ring, random.Random(seed)), (0, 0)).food.values()).count(
-                    Food.RATION
-                )
-                for seed in range(200)
-            )
+        def many(everything: list[Kind | Pickup], *what: Kind | Pickup) -> int:
+            return sum(one in what for one in everything)
 
-        self.assertEqual(set(cast(1)), {Kind.WOLF})
-        self.assertNotIn(Kind.GOBLIN, cast(2))
-        self.assertIn(Kind.GOBLIN, cast(3))
-        self.assertNotIn(Kind.TROLL, cast(TROLL_FROM - 1))
-        self.assertIn(Kind.TROLL, cast(TROLL_FROM + 2))
-        self.assertGreater(len(cast(8)), 2 * len(cast(1)))
-        self.assertLess(rations(8), rations(1))
+        self.assertGreater(many(far, *ENEMIES), 2 * many(near, *ENEMIES))
+        self.assertGreater(many(far, BOULDER), 2 * many(near, BOULDER))
+        self.assertLess(2 * many(far, RATION), many(near, RATION))
+        self.assertGreater(many(far, BERRIES), many(near, BERRIES), "in their place")
+        for rare in PICKUPS[2:]:
+            self.assertLess(many(far, rare), many(far, RATION), rare.name)
 
-    def test_a_bad_map_is_refused(self) -> None:
-        with self.assertRaises(ValueError):
-            read_map(("",) * (SIZE - 1), (0, 0))
-        with self.assertRaises(ValueError):
-            read_map(("x" * (SIZE + 1), *EMPTY[1:]), (0, 0))
-        with self.assertRaises(ValueError):
-            read_map(("  ?", *EMPTY[1:]), (0, 0))
-        with self.assertRaises(ValueError):
-            read_map(("S  S", *EMPTY[1:]), (0, 0))
+    def test_the_landmarks(self) -> None:
+        self.assertEqual(
+            [(landmark.name, landmark.first) for landmark in LANDMARKS],
+            [("The standing boulders", 2), ("The abandoned camp", 3), ("The goblin warren", 4),
+             ("The troll's lair", 5)],
+        )  # fmt: skip
+        for landmark in LANDMARKS:
+            there = [thing.kind for thing in read(landmark.rows, SIZE, LAND.legend).things]
+            self.assertEqual(there.count(CHEST), 1, landmark.name)
+        self.assertEqual(LAND.chance, 0.12)
 
-    def test_the_camp_map_reads_where_it_is_put(self) -> None:
-        read = read_map(CAMP, (SIZE, -SIZE))
-        self.assertEqual(read.start, (SIZE + 7, -SIZE + 8))
+    def test_everything_has_its_letter(self) -> None:
+        self.assertEqual(len(LAND.legend.kinds), len(KINDS))
+        self.assertEqual(len(LAND.legend.foods), len(PICKUPS))
 
 
-class WorldTests(unittest.TestCase):
-    def test_a_chunk_is_made_once_and_keeps_its_changes(self) -> None:
-        world = World(3)
-        chunk = world.chunk((2, 1))
-        self.assertIs(world.chunk((2, 1)), chunk)
-        for food in list(chunk.food):
-            world.take_food(food)
-            self.assertIsNone(world.food_at(food))
-        self.assertFalse(world.chunk((2, 1)).food, "eaten food doesn't grow back")
+class MarshTests(unittest.TestCase):
+    def test_its_half_the_country_from_ring_4(self) -> None:
+        self.assertEqual((MARSH.name, MARSH.first, MARSH.chance), ("Marsh", 4, 0.5))
+        self.assertEqual(LAND.countries, (MARSH,))
+        self.assertEqual((MARSH.landmarks, SHRINE.first), ((SHRINE,), 5))
+        there = [thing.kind for thing in read(SHRINE.rows, SIZE, LAND.legend).things]
+        self.assertEqual((there.count(CHEST), there.count(GATE), there.count(KEY)), (1, 1, 2))
 
-    def test_the_order_chunks_are_found_in_doesnt_matter(self) -> None:
-        early, late = World(4), World(4)
-        early.chunk((2, 2))
-        for key in ((1, 0), (0, 1), (-3, 2), (5, 5)):
-            late.chunk(key)
-        self.assertEqual(kinds(early.chunk((2, 2))), kinds(late.chunk((2, 2))))
+    def test_what_grows_and_lives_there(self) -> None:
+        marsh, wild = set(found(6, MARSH.recipe)), set(found(6))
+        self.assertLessEqual({POOL, REEDS, LURKER, CACHE, TREASURE, CROW, BEETLE, *PICKUPS}, marsh)
+        self.assertFalse(marsh & {BOULDER, VINES, WOLF, GOBLIN, TROLL})
+        self.assertFalse(wild & {POOL, REEDS, LURKER})
 
-    def test_an_enemy_crossing_into_another_chunk_moves_into_it(self) -> None:
-        world = World(1, maps({}))
-        wolf = Thing(Kind.WOLF, (15, 3))
-        world.chunk(CAMP_KEY).things[wolf.cell] = wolf
-        world.move(wolf, (16, 3))
-        self.assertIsNone(world.thing_at((15, 3)))
-        self.assertIs(world.thing_at((16, 3)), wolf)
-        self.assertIn((16, 3), world.chunk((1, 0)).things)
+    def test_there_are_reeds_a_lurker_and_food_in_every_marsh(self) -> None:
+        for seed in range(50):
+            area = MIRE.area(seed, (1, 0))
+            kinds = [thing.kind for thing in area.things.values()]
+            if CHEST in kinds:
+                continue
+            self.assertIn(kinds.count(LURKER), (1, 2))
+            self.assertTrue(6 <= kinds.count(REEDS) <= 12)
+            self.assertGreaterEqual(kinds.count(POOL), 5)
+            self.assertLessEqual({RATION, BERRIES}, set(area.pickups.values()))
 
-    def test_only_enemies_round_the_leader_are_near(self) -> None:
-        world = World(1, maps({(2, 1): ("b", *EMPTY[1:]), (3, 0): ("b", *EMPTY[1:])}))
-        near = world.enemies_near((8, 8))
-        self.assertEqual([thing.cell for thing in near], [(2 * SIZE, SIZE)])
-
-    def test_only_chunks_already_made_are_over_a_box(self) -> None:
-        world = World(1, maps({}))
-        self.assertEqual(world.made_over((-4, -4), 24, 16), [])
-        world.chunk((0, 0))
-        world.chunk((1, 0))
-        world.chunk((5, 5))
-        made = world.made_over((-4, -4), 24, 16)
-        self.assertEqual([chunk.key for chunk in made], [(0, 0), (1, 0)])
-        self.assertFalse(set(world.chunks) - {(0, 0), (1, 0), (5, 5)}, "none made")
-
-    def test_food_near_is_in_order(self) -> None:
-        world = World(1, maps({CAMP_KEY: ("  a a", "a", *EMPTY[2:])}))
-        self.assertEqual(world.food_near((0, 0)), ((2, 0), (4, 0), (0, 1)))
-
-
-class ViewTests(unittest.TestCase):
-    def test_the_view_starts_round_the_leader(self) -> None:
-        self.assertEqual(centred((7, 8)), (7 - COLUMNS // 2, 8 - ROWS // 2))
-        self.assertTrue(in_view((0, 0), (0, 0)))
-        self.assertTrue(in_view((0, 0), (COLUMNS - 1, ROWS - 1)))
-        self.assertFalse(in_view((0, 0), (COLUMNS, 0)))
-        self.assertFalse(in_view((0, 0), (0, -1)))
-
-    def test_the_view_keeps_still_within_its_margins(self) -> None:
-        view = (0, 0)
-        for cell in ((MARGIN_ACROSS, MARGIN_DOWN), (COLUMNS - 1 - MARGIN_ACROSS, 8)):
-            self.assertEqual(follow(view, cell), view)
-
-    def test_the_view_moves_just_enough_past_them(self) -> None:
-        self.assertEqual(follow((0, 0), (COLUMNS - MARGIN_ACROSS, 8)), (1, 0))
-        self.assertEqual(follow((0, 0), (MARGIN_ACROSS - 3, 8)), (-3, 0))
-        self.assertEqual(follow((0, 0), (8, ROWS - MARGIN_DOWN)), (0, 1))
-        self.assertEqual(follow((0, 0), (8, MARGIN_DOWN - 2)), (0, -2))
-
-    def test_the_view_follows_a_run(self) -> None:
-        game = play("    S")
-        start = game.view
-        self.assertTrue(in_view(game.view, game.head))
-        moves(game, 30)
-        self.assertGreater(game.view[0], start[0], "it moved right with the leader")
-        self.assertEqual(game.view[1], start[1])
-        self.assertEqual(game.head[0] - game.view[0], COLUMNS - 1 - MARGIN_ACROSS)
-        made = {chunk.key for chunk in game.world.made_over(game.view, COLUMNS, ROWS)}
-        self.assertEqual(made, {chunk_of(game.view), chunk_of((game.view[0] + COLUMNS - 1, 0))})
+    def test_a_lurker_comes_out_bites_and_lies_low_again(self) -> None:
+        game = play("    S", speed=1000)
+        tail = game.line.tail
+        lurker = Thing(LURKER, (tail[0], tail[1] + 4))
+        game.ground.put(lurker)
+        steps(game, 3 * LURKER.every)
+        self.assertFalse(lurker.hidden)
+        self.assertEqual(game.line.length, 6)
+        steps(game, LURKER.every)
+        self.assertEqual(game.line.length, 5)
+        steps(game, LURKER.every)
+        self.assertTrue(lurker.hidden and lurker.resting)
 
 
 class ExpeditionTests(unittest.TestCase):
-    def test_a_run_waits_in_the_camp(self) -> None:
+    def test_it_waits_at_the_camp(self) -> None:
         game = Expedition(1)
+        steps(game, 100)
         self.assertIs(game.phase, Phase.READY)
-        self.assertEqual((game.length, game.ring, game.score), (START_LENGTH, 0, 0))
-        self.assertEqual(game.head, (7, 8))
-        for _ in range(100):
-            game.step()
-        self.assertEqual(game.head, (7, 8), "nothing moves before the first key")
+        self.assertEqual((game.line.head, game.line.length), ((7, 8), 6))
+        self.assertEqual((game.ring, game.score, game.pace), (0, 0, 22))
+        self.assertEqual((game.width, game.height), (24, 18), "a line of words above and below")
 
-    def test_there_is_no_edge(self) -> None:
+    def test_each_new_ring_scores_quickens_and_earns_a_box(self) -> None:
         game = play("    S")
-        tap(game, Control.UP)
-        moves(game, 1)
-        tap(game, Control.LEFT)
-        moves(game, 12)
-        self.assertEqual(game.head, (-8, 7))
-        self.assertFalse(game.stalled)
-        self.assertEqual(game.length, START_LENGTH)
-
-    def test_a_new_ring_scores_and_quickens_once(self) -> None:
-        game = play("    S")
-        self.assertEqual(game.pace, START_PACE)
-        moves(game, SIZE - 4)
-        self.assertEqual((game.ring, game.score), (1, RING_POINTS))
-        self.assertEqual(game.pace, START_PACE - 1)
-        tap(game, Control.UP)
-        moves(game, 1)
-        tap(game, Control.LEFT)
-        moves(game, 3)
-        self.assertEqual(game.ring, 0)
-        tap(game, Control.DOWN)
-        moves(game, 1)
-        tap(game, Control.RIGHT)
-        moves(game, 3)
-        self.assertEqual(game.score, RING_POINTS, "a ring scores only the first time")
-
-    def test_the_pace_stops_at_the_fastest(self) -> None:
-        game = play("    S")
+        steps(game, 4 * (SIZE - 4))
+        self.assertEqual((game.ring, game.furthest, game.score), (1, 1, 10))
+        self.assertEqual(Expedition.pace.fget(game), 21)  # type: ignore[attr-defined]
+        self.assertEqual(boxes_earned(game), 1)
         game.furthest = 50
-        self.assertEqual(game.pace, FASTEST_PACE)
+        self.assertEqual(Expedition.pace.fget(game), 14)  # type: ignore[attr-defined]
 
-    def test_a_ration_scores_grows_and_is_gone(self) -> None:
-        game = play("    Sa")
-        moves(game, 1)
-        self.assertEqual((game.score, game.length), (1, START_LENGTH + 1))
-        self.assertFalse(game.has_food((5, START_ROW)))
-        self.assertFalse(game.world.food_near(game.head), "no new ration appears")
+    def test_a_chest_scores_leaves_a_feast_and_earns_a_box(self) -> None:
+        game = play("    SkC")
+        steps(game, 8)
+        self.assertEqual((game.chests, game.keys, game.score), (1, 0, 20))
+        self.assertIs(game.ground.pickup_at((6, 8)), FEAST)
+        self.assertEqual(boxes_earned(game), 1)
 
-    def test_a_boulder_stalls_as_in_the_classic(self) -> None:
+    def test_a_gate_is_no_chest(self) -> None:
+        game = play("    SkD")
+        steps(game, 8)
+        self.assertEqual((game.keys, game.chests, boxes_earned(game)), (0, 0, 0))
+
+    def test_no_one_left_ends_it(self) -> None:
         game = play("    S#")
-        moves(game, 1)
-        self.assertTrue(game.stalled)
-        self.assertEqual(game.bumped, (5, START_ROW))
-        self.assertEqual(game.length, START_LENGTH - 1)
+        steps(game, 2000)
+        assert game.fell is not None
+        self.assertEqual(game.fell.into, SPENT)
 
-    def test_a_cache_broken_may_leave_food_in_the_world(self) -> None:
-        game = play("    ST")  # a treasure cache always leaves a ration
-        game.stats = for_level(99)  # a Might that harms it
-        for _ in range(10):
-            moves(game, 1)
-            if game.thing_at((5, START_ROW)) is None:
-                break
-        self.assertIsNone(game.thing_at((5, START_ROW)))
-        self.assertTrue(game.has_food((5, START_ROW)) or game.length > START_LENGTH)
-
-    def test_only_enemies_near_the_leader_move(self) -> None:
-        far = ("", "", "", "", "      b", *EMPTY[5:])
-        near = ("", "", "", "", "      b", *EMPTY[5:])
-        game = play("    S", {(3, 0): far, (1, 1): near})
-        far_bunny = game.thing_at((3 * SIZE + 6, 4))
-        near_bunny = game.thing_at((SIZE + 6, SIZE + 4))
-        assert far_bunny is not None and near_bunny is not None
-        moves(game, 3)  # long enough for a wolf pup's move
-        self.assertEqual(far_bunny.cell, (3 * SIZE + 6, 4), "too far off to move")
-        self.assertNotEqual(near_bunny.cell, (SIZE + 6, SIZE + 4))
-
-    def test_a_crow_takes_food_near_the_leader(self) -> None:
-        game = Expedition(1, maker=maps({CAMP_KEY: ("", "", "", "", "     m a", *EMPTY[5:])}))
+    def test_an_enemy_far_off_stays_put(self) -> None:
+        far, near = (("", "", "", "", "      b", *EMPTY[5:]) for _ in range(2))
+        game = Steady(1, maker=maps({(3, 0): far, (1, 1): near}))
+        wolves = [game.ground.thing_at(cell) for cell in ((3 * SIZE + 6, 4), (22, 20))]
         tap(game, Control.RIGHT)
-        for _ in range(200):
-            game.step()
-        self.assertFalse(game.has_food((7, 4)))
+        steps(game, WOLF.every)
+        cells = [wolf.cell for wolf in wolves if wolf]
+        self.assertEqual(cells[0], (3 * SIZE + 6, 4))
+        self.assertNotEqual(cells[1], (22, 20))
 
-    def test_a_run_replays_exactly(self) -> None:
+    def test_it_replays_exactly(self) -> None:
         live = Expedition(7, for_level(4))
         for tick in range(4000):
             if tick % 89 == 0:
                 tap(live, (Control.RIGHT, Control.DOWN, Control.LEFT, Control.UP)[tick % 4])
             live.step()
         again = replay(lambda seed: Expedition(seed, for_level(4)), 7, live.inputs, live.ticks)
-        self.assertEqual(list(again.body), list(live.body))
-        self.assertEqual(
-            (again.score, again.furthest, again.over), (live.score, live.furthest, live.over)
-        )
+        self.assertEqual(again.line.cells, live.line.cells)
+        self.assertEqual((again.score, again.furthest), (live.score, live.furthest))
 
 
 if __name__ == "__main__":

@@ -72,6 +72,13 @@ file. It waits until the first arrow key, which sets it off that way.
 - **The view** is 24 by 16 cells and follows the leader, moving only when it comes within
   7 cells of a side or 5 of the top or bottom.
 
+### The marsh
+
+From ring 4, about half the wilderness is marsh, in patches three chunks across: brown ground, and
+the ring says "Marsh". Pools spread across it instead of boulders, reeds slow the party, and bog
+lurkers lie low between them. There are no wolves, goblins or trolls, and a little more to eat.
+It's found from the run's seed like everything else, and the wilderness round it is as it was.
+
 ### Levels
 
 The party's stats come from its level only: never picked within a run, bought or used up.
@@ -84,7 +91,7 @@ On its own, the game raises the level from experience: each expedition earns a p
 each ring reached and 2 for each chest opened (Classic earns none: it has no stats).
 Level 2 takes 2 experience, and each level after 2 more than the last, up to level 13,
 where every stat is at its most. Number Go Up brings the character's level instead, the
-cosmetics worn (as an `Outfit`), and a prize box for each new ring and chest
+cosmetics worn (as a `Worn`), and a prize box for each new ring and chest
 (`boxes_earned`).
 
 ### Classic
@@ -102,7 +109,7 @@ the ones that make the top 10.
 
 ### The save
 
-`save.json`: the party's experience, the mode last picked, the top 10 scores (each with its day: a recordkit `RecordBook` under `records`; an older
+`save.json`: the party's experience, the mode last picked, the top 10 scores (each with its day; an older
 save's best score carries on as its first) and games
 played in each mode, the furthest ring ever reached and the chests opened. It's checked
 as it's read; a damaged one is put aside as `save.json.damaged`, never deleted.
@@ -110,7 +117,7 @@ as it's read; a damaged one is put aside as `save.json.damaged`, never deleted.
 <!-- engine: controls -->
 ### Controls
 
-- Arrow keys or WASD lead the party. In Explore, running into something costs an adventurer: turn away, or keep going to bash it. A tonic, shield or trinket helps for a few seconds. Keys open locked gates and chests
+- Arrow keys or WASD lead the party. In Explore, running into something costs an adventurer: turn away, or keep going to bash it. A tonic, shield or trinket helps for a few seconds. Keys open locked gates and chests. Further out, bubbles in the marsh mean something's lying low
 
 | Control | Keys |
 | --- | --- |
@@ -137,12 +144,15 @@ Variants: Explore, Classic.
 | Obstacle | Locked gate | A key opens it; without one the party stalls, losing no one |
 | Obstacle | Chest | A key opens it: 20 points and a feast |
 | Obstacle | Vines | Not solid; cut through, they slow the party for a few moves |
+| Obstacle | Pool | Marsh only. Never breaks: go round |
+| Obstacle | Reeds | Marsh only. Not solid; pushed through, they slow the party for two moves |
 | Pickup | Key | Picked up in passing, kept for the run |
 | Enemy | Wolf pup | Wanders; weak (1). From ring 1 |
 | Enemy | Giant beetle | Armoured (3); walks straight, turning back at anything. From ring 2 |
 | Enemy | Crow | Flies to the nearest food and takes it (1). From ring 2 |
 | Enemy | Goblin thief | Chases the back of the party once near enough (2). From ring 3 |
 | Enemy | Troll | The boss (10): patrols, turning right at anything; takes food. From ring 4 |
+| Enemy | Bog lurker | Marsh only (3). Lies low, only bubbles to see, until anyone comes within 4 cells; then it goes for them, bites, and lies low again |
 
 ### Pickups
 
@@ -153,13 +163,14 @@ Variants: Explore, Classic.
 | Feast | 5 | Three adventurers (more with Renown) |
 | Battle tonic | 1 | 8 s: bumps cost no one, and the party's Might is twice as strong |
 | Shield | 1 | 12 s: blocks the next 3 blows or bumps |
-| Trinket | 1 | 10 s: goblins and crows keep off, busy with the shiny thing |
+| Trinket | 1 | 10 s: goblins, crows and bog lurkers keep off, busy with the shiny thing |
 
 ### Landmarks
 
 Handmade chunks found now and then from their ring, each with a chest and the keys to
-reach it: the standing stones (from ring 2), the abandoned camp (3), the goblin warren
-(4) and the troll's lair (5).
+reach it: the standing boulders (from ring 2), the abandoned camp (3), the goblin warren
+(4) and the troll's lair (5). The marsh has its own: the sunken shrine (5), an island with one
+gated way across.
 
 ## What it's made of
 
@@ -170,12 +181,7 @@ None of its own.
 
 ### Behaviour: where they go next
 
-- **Walk**: One enemy's way of walking, a cell at a time, and how it's getting on.
-  - **Wander**: Goes anywhere, rarely doubling back.
-  - **Plod**: Goes straight on, and turns back at anything in its way.
-  - **Patrol**: Goes straight on, turning right at anything in its way, and takes the food it finds.
-  - **Forage**: Makes for the nearest food and takes it; with none about, it wanders.
-  - **Chase**: Chases the back of the party once it's near enough (Stealth keeps it off longer).
+The engine's own: `Chase`, `Forage`, `Lurk`, `Patrol`, `Plod`, `Wander`.
 
 ### Action: what's done
 
@@ -202,7 +208,7 @@ colours, so an app's own palette draws it as well. There's no sound yet.
 ### Drawing
 
 Placeholders until the art comes: each adventurer a round figure, the leader ringed; each
-thing a plain shape in a colour, an enemy a circle with its letter (w, B, c, g, T) and
+thing a plain shape in a colour, an enemy a circle with its letter (w, B, c, g, T, L) and
 dots for health still to take. Only what's in view is drawn, in an order that holds from
 frame to frame (enemies last), so the phone sends little when the view or an enemy moves.
 
@@ -217,22 +223,24 @@ frame to frame (enemies last), so the phone sends little when the view or an ene
 - **Every run starts at the camp.** That was open in the first design.
 - **Slower and sparser** (7 December 2026). The first pace was too fast to steer and the first
   chunks too busy, so the party and its enemies were slowed and there are fewer of them.
-- **Two of the engine's roles** (December 2026). Each enemy's walk is a Behaviour, answering in
-  squares, and a pickup's effect is the engine's own Effect, timed and counted, with no class of
-  its own as it does nothing by itself. The things in the wilderness aren't entities: that role is
-  for distance and reach in smooth space, and here everything is a square away or it isn't. There
-  are no actions, rules or pieces: the party has one thing to do, bash; nothing is picked up that
-  changes the rules for good; and the screen is one drawing with a line above it and one below.
+- **Made with the engine alone** (27 December 2026). Every mechanic is the engine's: the party in
+  single file, bumping and bashing, keys, pickups, how each enemy walks, land made from the seed,
+  the view, the shapes and the save. The game says what's in the wilderness, where it's found and
+  what a level gives. It plays as it did before in 129 recorded scenes.
+- **The marsh** (27 December 2026). The first new country: a description in `wild/marsh.py`. For it
+  the engine learned lands of more than one country, pools that spread, and creatures that lie low.
+- **No entities.** That role is for distance and reach in smooth space, and here everything is a
+  square away or it isn't.
 
 ## Where it stands
 
-Everything in the design is built, on the computer and the phone. Version 0.4.0 plays as 0.3.5
-did: it moved the game onto AlloEngine, and its window and phone screen are arcadeshell's.
+Everything in the design is built, on the computer and the phone. It's made from AlloEngine's
+parts alone.
 
 The art is placeholders, and there's no sound.
 
 <!-- engine: kits -->
-Made with: arcadekit, sketchkit, arcadeshell, recordkit, savekit.
+Made with: AlloEngine, arcadekit, sketchkit, arcadeshell, trekkit.
 <!-- engine: end -->
 
 ## What's next

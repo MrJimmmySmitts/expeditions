@@ -1,68 +1,74 @@
-"""The party's progress on its own: experience from expeditions, and levels (no toolkit).
+"""What the game keeps between games when it's an app of its own: :data:`PROGRESSION`.
 
-Each expedition earns experience for how far out it got and what it found
-(:func:`xp_earned`): a point for each ring reached, and :data:`CHEST_XP` for
-each chest opened. The classic earns none: it has no stats to raise. Levels
-come from experience alone: level ``n`` takes :func:`xp_for` it, each level a
-little further than the last, up to the level that raises every stat to its
-most (:data:`TOP`).
+An expedition earns a point of experience for each ring it reached and two for each chest it
+opened; Classic teaches nothing. Levels go up to the one that raises every stat to its most, past
+which more would change nothing. The engine keeps the save (:class:`alloengine.keeper.Keeper`):
+this, the records, the games played, the furthest ring reached and the chests opened.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from typing import Any
 
-from expeditions.classic import Snake
-from expeditions.stats import MOST
+from alloengine.keeper import Keeper
+from alloengine.progress import Most, Noted, PerVariant, Progression, Total
+from arcadekit.growth import Levels
+
+from expeditions.modes import CLASSIC, EXPLORE
+from expeditions.party import MOST, Party
 from expeditions.wild.expedition import Expedition
 
 CHEST_XP = 2
-STEP = 2  # level 2 takes 2, level 3 4 more, level 4 6 more, ...
-TOP = 1 + sum(MOST.values())
-"""The highest level: every stat at its most (more would change nothing)."""
 
 
-def xp_earned(game: Snake | Expedition) -> int:
-    """Return the experience ``game`` earns: its rings and chests (none in the classic)."""
-    if not isinstance(game, Expedition):
-        return 0
-    return game.furthest + CHEST_XP * game.chests
+def _reached(game: Any) -> int:
+    return game.furthest if isinstance(game, Expedition) else 0
 
 
-def xp_for(level: int) -> int:
-    """Return the experience it takes to reach ``level`` (none for level 1 or below)."""
-    steps = max(min(level, TOP) - 1, 0)
-    return STEP * steps * (steps + 1) // 2
+def _opened(game: Any) -> int:
+    return game.chests if isinstance(game, Expedition) else 0
 
 
-def level_for(xp: int) -> int:
-    """Return the level ``xp`` experience reaches."""
-    level = 1
-    while level < TOP and xp >= xp_for(level + 1):
-        level += 1
-    return level
+XP = Total("xp", lambda game: _reached(game) + CHEST_XP * _opened(game))
+CHESTS = Total("chests", _opened)
+FURTHEST = Most("furthest", _reached)
+PLAYED = PerVariant("played", lambda _game: 1)
+LEVELS = Levels(step=2, top=1 + sum(MOST.values()))
+"""Level 2 takes 2, level 3 4 more, level 4 6 more, ..."""
 
 
-@dataclass(frozen=True)
-class Progress:
-    """Where the party is: its experience, level, and how far into the next."""
+def _says(noted: Noted) -> str:
+    score, before = noted.entry.score, noted.best.score if noted.best else 0
+    chests = _opened(noted.game)
+    if noted.variant == EXPLORE:
+        said = f"The party got as far as ring {_reached(noted.game)}: {score:,} points"
+    else:
+        said = f"{score:,} rations"
+    said += ", your best yet!" if score > before else f". Your best is {before:,}."
+    if chests:
+        said += f" {chests} chest{'s' if chests > 1 else ''} opened."
+    if noted.xp:
+        said += f" +{noted.xp} XP."
+    return said + (f" The party reached level {noted.level}!" if noted.levelled else "")
 
-    xp: int
 
-    @property
-    def level(self) -> int:
-        """Return the level the experience reaches."""
-        return level_for(self.xp)
+def _records(keeper: Keeper) -> list[str]:
+    def line(name: str, mode: str, games: str) -> str:
+        top = keeper.records(keeper.spec, mode).best
+        played = PLAYED.at(keeper.save, mode)
+        return f"{name}: best {top.score if top else 0:,}, {played:,} {games}"
 
-    @property
-    def top(self) -> bool:
-        """Return whether the party is at the highest level."""
-        return self.level >= TOP
+    return [
+        line("Explore", EXPLORE, "expeditions"),
+        line("Classic", CLASSIC, "games"),
+        f"Furthest ring reached: {FURTHEST.total(keeper.save):,}",
+        f"Chests opened: {CHESTS.total(keeper.save):,}",
+    ]
 
-    @property
-    def into(self) -> tuple[int, int]:
-        """Return (experience into this level, what the next takes); (0, 0) at the top."""
-        if self.top:
-            return 0, 0
-        start = xp_for(self.level)
-        return self.xp - start, xp_for(self.level + 1) - start
+
+PROGRESSION = Progression(
+    tallies=(PLAYED, FURTHEST, CHESTS), xp=XP, levels=LEVELS,
+    player=lambda keeper: Party(keeper.progress.level),
+    who="Party", top="as strong as a party gets", says=_says, lines=_records,
+    afresh="the party starts afresh", variant_key="mode", older_bests="best",
+)  # fmt: skip

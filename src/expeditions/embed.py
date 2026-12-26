@@ -1,41 +1,39 @@
 """Expeditions inside another app (Number Go Up): everything it takes, in one place (no toolkit).
 
-The game itself, without the standalone app's save, ledger or keeper
-(:mod:`expeditions.keeper`) or its windows: the host app keeps its own character, save and
-menus, and brings what it gives the party in through :class:`Party`.
+The game itself, without what it keeps when it stands alone (:mod:`expeditions.progress`) and
+without the apps (:mod:`expeditions.desktop`, :mod:`expeditions.phone`): the host app keeps its
+own character, save and menus.
 
 - :data:`SPEC`: the game, for arcadeshell's screens.
-- :class:`Party` (who goes: the character's level and what they wear),
-  :class:`Outfit` (the cosmetics worn) and :data:`PLAIN` (none).
-- :func:`make`, :data:`EXPLORE` and :data:`CLASSIC`: making a game of either mode.
-- :class:`Expedition` (the open wilderness) and :class:`Snake` (the classic): the games
-  :func:`make` makes.
+- :class:`Party` (who goes: the character's level and what's worn), :class:`Worn` (the cosmetics)
+  and :func:`for_level` (what a level gives).
+- :func:`make` (a game of either mode), :data:`MODES`, :data:`EXPLORE` and :data:`CLASSIC` (the
+  modes).
+- :class:`Expedition` (the open wilderness) and :class:`SnakeGame` (Classic).
 - :func:`boxes_earned`: the prize boxes a game won, for the host to give.
-- :func:`for_level`: what a level gives the party.
 
-``tests/test_embed.py`` checks that none of these brings in Qt, Flet or the standalone
-app.
+``tests/test_embed.py`` checks that none of this brings in the standalone app.
 """
 
 from __future__ import annotations
 
-from expeditions.classic import Snake
-from expeditions.modes import CLASSIC, EXPLORE, boxes_earned, make
-from expeditions.outfit import PLAIN, Outfit
-from expeditions.party import Party
+from trekkit.snake import SnakeGame
+from trekkit.worn import Worn
+
+from expeditions.modes import CLASSIC, EXPLORE, MODES, boxes_earned, make
+from expeditions.party import Party, for_level
 from expeditions.spec import SPEC
-from expeditions.stats import for_level
 from expeditions.wild.expedition import Expedition
 
 __all__ = [
     "CLASSIC",
     "EXPLORE",
-    "PLAIN",
+    "MODES",
     "SPEC",
     "Expedition",
-    "Outfit",
     "Party",
-    "Snake",
+    "SnakeGame",
+    "Worn",
     "boxes_earned",
     "for_level",
     "make",

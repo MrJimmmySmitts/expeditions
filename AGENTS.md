@@ -7,23 +7,24 @@ game and its layout; docs/design.md, its design (`task design` renews the parts 
 
 A standalone game (the desktop with Qt, Android with Flet) that Number Go Up also
 imports. It must never import Number Go Up: what the app brings (the character's level,
-the cosmetics worn as an `Outfit`, prize boxes, synced records) comes in through `Party`,
+the cosmetics worn as a `Worn`, prize boxes, synced records) comes in through `Party`,
 `boxes_earned` and its own arcadeshell host. Free and offline-only: no accounts, servers or tracking.
 
 - `src/expeditions/`: the game. Everything but `desktop/` (Qt) and `phone/` (Flet) is
   toolkit-free; `tests/test_layout.py` checks it.
-- The libraries are alloworld-kits' (`arcadekit`, `sketchkit`, `arcadeshell`,
-  `savekit`, `recordkit`), pinned by tag in `requirements/libs.txt` and asked for by version range in
+- The game is made with AlloEngine alone: the engine holds every mechanic, and what's here is
+  content (numbers, words, colours, the maps) and how it's put together. When something new doesn't
+  fit a part, the engine grows; it isn't written here.
+- The libraries are alloworld-kits' (`alloengine`, `trekkit`, `arcadekit`, `sketchkit`,
+  `arcadeshell`), pinned by tag in `requirements/libs.txt` and asked for by version range in
   `pyproject.toml` (the next minor version is out: a breaking change).
-  Code general enough for another game goes there, not here.
 - `task record` and `task record:check` (AlloEngine's recorder) prove a change in the code
   changed nothing in play: record before it, check after it. Add a scene for anything new.
 - `mobile/`: the Android project. `mobile/src/expeditions` and the libraries there are
   copies made by the build: never edit them.
-- A game replays exactly from its seed: chunks have their own seeded randomness, and
-  enemies move with the game's. Keep it so (`random` is fine here; it's a game).
-- A new enemy is a `Walk` of its own in `wild/enemies.py` (or one that's there) and a line in
-  `wild/things.py`'s `Kind`; the rules never ask which enemy it is.
+- A game replays exactly from its seed: keep it so.
+- A new enemy, obstacle or pickup is a description in `wild/things.py` or `wild/pickups.py`, a line
+  in `wild/land.py` for where it's found, and its shape in `drawing.py`.
 - Each phone frame has a budget, measured in Number Go Up (`task audit:perf` there): draw
   only what's in view, in an order that holds from frame to frame.
 
@@ -35,12 +36,12 @@ the cosmetics worn as an `Outfit`, prize boxes, synced records) comes in through
   tests too), dead code (vulture, with a checked allow-list), dependencies, bandit, and
   the tests with coverage (at least 90%).
 - **Suppressions say why**: `# noqa: N802 - Qt's name`.
-- **Data from outside is hostile until checked**: the save file is read through
-  `Save.from_dict`, which refuses anything of another shape or size; test it with
-  something hostile.
+- **Data from outside is hostile until checked**: the save file is read by
+  alloengine's keeper, as `progress.py` describes it, which refuses anything of another
+  shape or size; test it with something hostile.
 - **No secrets in the repository**: signing keys and passwords stay in Actions secrets.
 - **Tests** for every change, at the level where it can break: the rules, the wilderness,
-  the save, the keeper, the drawing, the desktop window (Qt offscreen) and the phone
+  the save, the drawing, the desktop window (Qt offscreen) and the phone
   screen (a stand-in page).
 - **Versions** have three parts, [Full Release].[Major Update].[Minor Update] (`0.12.3`),
   and never a fourth. Full Release stays 0 until the game is finished: 1.0.0 is the

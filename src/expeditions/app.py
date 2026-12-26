@@ -1,29 +1,16 @@
-"""Expeditions as an app of its own: arcadeshell's :class:`~arcadeshell.app.App`.
-
-The window and the phone's screen are arcadeshell's: this says what's particular to the game
-in them, over the save its :class:`~expeditions.keeper.Keeper` keeps.
-"""
+"""Expeditions as an app of its own: :data:`APP`, for the window and the phone's screen."""
 
 from __future__ import annotations
 
-from arcadeshell.app import App
+from dataclasses import replace
 
-from expeditions.keeper import Keeper
+from alloengine.alone import alone
+
 from expeditions.palette import DARK, LIGHT
-from expeditions.save import NAME, save_dir
+from expeditions.progress import PROGRESSION
 from expeditions.spec import SPEC
-from expeditions.words import party_text, record_lines
 
-APP: App[Keeper] = App(
-    title="Expeditions",
-    name="expeditions",
-    spec=SPEC,
-    light=LIGHT,
-    dark=DARK,
-    make_host=Keeper,
-    save_path=lambda: save_dir() / NAME,
-    level_text=lambda keeper: party_text(keeper.progress),
-    record_lines=lambda keeper: record_lines(keeper.save),
+APP = replace(
+    alone(SPEC, LIGHT, DARK, progression=PROGRESSION),
     records_tip="Your best scores, and how far the party has been",
 )
-"""Expeditions, standing alone on the desktop and the phone."""
